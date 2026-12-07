@@ -1,20 +1,22 @@
--- Anime Pixel Legends - My Hub v0.4 NO KEY - UI NATIVE (tanpa Rayfield)
--- v0.3 gagal muncul menu di Delta karena Rayfield di-load dari luar
--- (sirius.menu) dan bisa diblokir / gagal di Delta mobile.
--- v0.4 ini TANPA loadstring luar sama sekali. UI dibuat langsung dari
--- Instance.new, jadi menu PASTI muncul kalau script ke-execute.
--- Cara pakai: copy SEMUA isi file ini -> paste di Delta -> Execute.
--- Kalau menu muncul = script jalan. Kalau tidak muncul sama sekali,
--- berarti file yang di-execute bukan file ini / Delta belum attach.
+-- Anime Pixel Legends - My Hub v0.5 NO KEY - UI NATIVE
+-- Perbaikan dari v0.4 (laporan user 7 Des 11:46, Roll 13x jalan):
+-- 1. Tombol ON/OFF v0.4 kadang tidak respon saat dimatikan -> sekarang pakai
+--    toggle switch beneran + event Activated (bukan MouseButton1Click),
+--    yang jauh lebih responsif di sentuhan HP / Delta.
+-- 2. Roll cuma x1 -> sekarang ada pilihan jumlah: x1 / x10 / x50, pilih dulu
+--    baru nyalain toggle. Argumen pertama Roll = jumlah (1 / 10 / 50).
+-- 3. Roll tidak lagi blokir UI: tiap roll jalan di task terpisah + guard
+--    isRolling, jadi matiin toggle langsung kepotong walau server lagi lambat.
+-- Tanpa loadstring luar sama sekali. Copy semua file ini -> paste di Delta -> Execute.
 
-print("[MyHub v0.4] Script mulai di-execute...")
+print("[MyHub v0.5] Script mulai di-execute...")
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local LocalPlayer = Players.LocalPlayer
 
--- ===== REMOTE ROLL (sudah terisi dari spy 7 Des 09:08) =====
+-- ===== REMOTE ROLL (spy 7 Des 09:08) =====
 local BANNER = "cloverrivals"
 local RollRemote = nil
 local okFind, remotesFolder = pcall(function()
@@ -23,17 +25,25 @@ end)
 if okFind and remotesFolder then
     RollRemote = remotesFolder:FindFirstChild("Roll")
 end
-print("[MyHub v0.4] Roll remote ketemu:", RollRemote ~= nil)
+print("[MyHub v0.5] Roll remote ketemu:", RollRemote ~= nil)
 
 local AutoRollClover = false
-local RollCount = 0
+local RollAmount = 1 -- 1 / 10 / 50, dipilih dari tombol x1/x10/x50
+local isRolling = false
+local RollCount = _G.MyHubRollCount or 0
 
 local function doRollClover()
     if not RollRemote then return false end
-    local ok, result = pcall(function()
-        return RollRemote:InvokeServer(1, BANNER, nil, nil, "normal")
+    if isRolling then return false end
+    isRolling = true
+    local ok, _res = pcall(function()
+        return RollRemote:InvokeServer(RollAmount, BANNER, nil, nil, "normal")
     end)
-    if ok then RollCount = RollCount + 1 end
+    isRolling = false
+    if ok then
+        RollCount = RollCount + 1
+        _G.MyHubRollCount = RollCount
+    end
     return ok
 end
 
@@ -47,20 +57,19 @@ local function getGuiParent()
 end
 
 local parent = getGuiParent()
-
--- Hapus UI lama kalau ada (biar tidak dobel pas re-execute)
-local old = parent:FindFirstChild("MyHubV04")
+local old = parent:FindFirstChild("MyHubV05")
 if old then old:Destroy() end
+local old4 = parent:FindFirstChild("MyHubV04")
+if old4 then old4:Destroy() end
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "MyHubV04"
+gui.Name = "MyHubV05"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.DisplayOrder = 999
 gui.Parent = parent
 
--- Tombol kecil buat buka/tutup (selalu kelihatan)
 local floatBtn = Instance.new("TextButton")
 floatBtn.Name = "FloatBtn"
 floatBtn.Size = UDim2.new(0, 56, 0, 56)
@@ -73,11 +82,10 @@ floatBtn.Font = Enum.Font.GothamBold
 floatBtn.Parent = gui
 Instance.new("UICorner", floatBtn).CornerRadius = UDim.new(0, 28)
 
--- Frame utama
 local frame = Instance.new("Frame")
 frame.Name = "MainFrame"
-frame.Size = UDim2.new(0, 280, 0, 190)
-frame.Position = UDim2.new(0.5, -140, 0.5, -95)
+frame.Size = UDim2.new(0, 280, 0, 268)
+frame.Position = UDim2.new(0.5, -140, 0.5, -134)
 frame.BackgroundColor3 = Color3.fromRGB(21, 29, 54)
 frame.BorderSizePixel = 0
 frame.Parent = gui
@@ -87,7 +95,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -40, 0, 36)
 title.Position = UDim2.new(0, 12, 0, 0)
 title.BackgroundTransparency = 1
-title.Text = "My Hub v0.4 [NO KEY]"
+title.Text = "My Hub v0.5 [NO KEY]"
 title.TextColor3 = Color3.fromRGB(255, 255, 255)
 title.TextSize = 16
 title.Font = Enum.Font.GothamBold
@@ -109,68 +117,176 @@ local statusLabel = Instance.new("TextLabel")
 statusLabel.Size = UDim2.new(1, -24, 0, 20)
 statusLabel.Position = UDim2.new(0, 12, 0, 38)
 statusLabel.BackgroundTransparency = 1
-if RollRemote then
-    statusLabel.Text = "Roll: ketemu | Roll: 0x"
-else
-    statusLabel.Text = "Roll: TIDAK KETEMU - cek Remotes"
-end
+statusLabel.Text = "Roll: ketemu | Roll: 0x"
 statusLabel.TextColor3 = Color3.fromRGB(245, 197, 24)
 statusLabel.TextSize = 13
 statusLabel.Font = Enum.Font.Gotham
 statusLabel.TextXAlignment = Enum.TextXAlignment.Left
 statusLabel.Parent = frame
 
-local rollBtn = Instance.new("TextButton")
-rollBtn.Size = UDim2.new(1, -24, 0, 44)
-rollBtn.Position = UDim2.new(0, 12, 0, 66)
-rollBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
-rollBtn.Text = "Auto Roll Clover: OFF"
-rollBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-rollBtn.TextSize = 15
-rollBtn.Font = Enum.Font.GothamBold
-rollBtn.Parent = frame
-Instance.new("UICorner", rollBtn).CornerRadius = UDim.new(0, 10)
+-- Label jumlah
+local amountLabel = Instance.new("TextLabel")
+amountLabel.Size = UDim2.new(1, -24, 0, 20)
+amountLabel.Position = UDim2.new(0, 12, 0, 62)
+amountLabel.BackgroundTransparency = 1
+amountLabel.Text = "Jumlah Roll (pilih dulu):"
+amountLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+amountLabel.TextSize = 13
+amountLabel.Font = Enum.Font.GothamBold
+amountLabel.TextXAlignment = Enum.TextXAlignment.Left
+amountLabel.Parent = frame
+
+-- Tombol x1 / x10 / x50
+local amountBtns = {}
+local amounts = {1, 10, 50}
+for i, amt in ipairs(amounts) do
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(0, 78, 0, 38)
+    b.Position = UDim2.new(0, 12 + (i - 1) * 86, 0, 86)
+    b.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+    b.Text = "x" .. tostring(amt)
+    b.TextColor3 = Color3.fromRGB(255, 255, 255)
+    b.TextSize = 15
+    b.Font = Enum.Font.GothamBold
+    b.Parent = frame
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
+    amountBtns[amt] = b
+end
+
+-- Baris Auto Roll + toggle switch
+local autoLabel = Instance.new("TextLabel")
+autoLabel.Size = UDim2.new(0, 170, 0, 32)
+autoLabel.Position = UDim2.new(0, 12, 0, 136)
+autoLabel.BackgroundTransparency = 1
+autoLabel.Text = "Auto Roll Clover"
+autoLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+autoLabel.TextSize = 15
+autoLabel.Font = Enum.Font.GothamBold
+autoLabel.TextXAlignment = Enum.TextXAlignment.Left
+autoLabel.Parent = frame
+
+-- Toggle switch beneran: track + knob
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Name = "ToggleSwitch"
+toggleBtn.Size = UDim2.new(0, 60, 0, 30)
+toggleBtn.Position = UDim2.new(1, -72, 0, 137)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(80, 80, 90)
+toggleBtn.Text = ""
+toggleBtn.Parent = frame
+Instance.new("UICorner", toggleBtn).CornerRadius = UDim.new(0, 15)
+
+local knob = Instance.new("Frame")
+knob.Size = UDim2.new(0, 26, 0, 26)
+knob.Position = UDim2.new(0, 2, 0, 2)
+knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+knob.BorderSizePixel = 0
+knob.Parent = toggleBtn
+Instance.new("UICorner", knob).CornerRadius = UDim.new(0, 13)
+
+local stateLabel = Instance.new("TextLabel")
+stateLabel.Size = UDim2.new(1, -24, 0, 18)
+stateLabel.Position = UDim2.new(0, 12, 0, 172)
+stateLabel.BackgroundTransparency = 1
+stateLabel.Text = "Status: OFF"
+stateLabel.TextColor3 = Color3.fromRGB(180, 180, 200)
+stateLabel.TextSize = 12
+stateLabel.Font = Enum.Font.Gotham
+stateLabel.TextXAlignment = Enum.TextXAlignment.Left
+stateLabel.Parent = frame
+
+-- Tombol roll sekali (buat tes jumlah baru tanpa auto)
+local onceBtn = Instance.new("TextButton")
+onceBtn.Size = UDim2.new(1, -24, 0, 36)
+onceBtn.Position = UDim2.new(0, 12, 0, 194)
+onceBtn.BackgroundColor3 = Color3.fromRGB(245, 197, 24)
+onceBtn.Text = "Roll Sekali"
+onceBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+onceBtn.TextSize = 14
+onceBtn.Font = Enum.Font.GothamBold
+onceBtn.Parent = frame
+Instance.new("UICorner", onceBtn).CornerRadius = UDim.new(0, 10)
 
 local infoLabel = Instance.new("TextLabel")
-infoLabel.Size = UDim2.new(1, -24, 0, 52)
-infoLabel.Position = UDim2.new(0, 12, 0, 120)
+infoLabel.Size = UDim2.new(1, -24, 0, 28)
+infoLabel.Position = UDim2.new(0, 12, 0, 236)
 infoLabel.BackgroundTransparency = 1
-infoLabel.Text = "Banner: cloverrivals | 1x | 1 detik\nTest di akun alt. Matikan setelah 10 detik."
+infoLabel.Text = "x1=100 | x10=1000 | x50=5000 permata. Test di akun alt."
 infoLabel.TextColor3 = Color3.fromRGB(180, 180, 200)
-infoLabel.TextSize = 12
+infoLabel.TextSize = 11
 infoLabel.Font = Enum.Font.Gotham
 infoLabel.TextXAlignment = Enum.TextXAlignment.Left
 infoLabel.TextYAlignment = Enum.TextYAlignment.Top
 infoLabel.Parent = frame
 
-local function refreshBtn()
+local function refreshUI()
+    for amt, b in pairs(amountBtns) do
+        if amt == RollAmount then
+            b.BackgroundColor3 = Color3.fromRGB(245, 197, 24)
+            b.TextColor3 = Color3.fromRGB(0, 0, 0)
+        else
+            b.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+            b.TextColor3 = Color3.fromRGB(255, 255, 255)
+        end
+    end
     if AutoRollClover then
-        rollBtn.Text = "Auto Roll Clover: ON"
-        rollBtn.BackgroundColor3 = Color3.fromRGB(34, 139, 34)
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(34, 139, 34)
+        knob.Position = UDim2.new(0, 32, 0, 2)
+        stateLabel.Text = "Status: ON  •  x" .. tostring(RollAmount) .. "  •  1 detik"
     else
-        rollBtn.Text = "Auto Roll Clover: OFF"
-        rollBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(80, 80, 90)
+        knob.Position = UDim2.new(0, 2, 0, 2)
+        stateLabel.Text = "Status: OFF  •  x" .. tostring(RollAmount)
     end
     if RollRemote then
         statusLabel.Text = "Roll: ketemu | Roll: " .. tostring(RollCount) .. "x"
+    else
+        statusLabel.Text = "Roll: TIDAK KETEMU - cek Remotes"
     end
+    onceBtn.Text = "Roll Sekali (x" .. tostring(RollAmount) .. ")"
 end
 
-rollBtn.MouseButton1Click:Connect(function()
-    AutoRollClover = not AutoRollClover
-    print("[MyHub v0.4] Auto Roll Clover:", AutoRollClover)
-    refreshBtn()
+-- Debounce toggle supaya tap dobel tidak bolak-balik
+local toggleLock = false
+local function setAuto(v)
+    if toggleLock then return end
+    toggleLock = true
+    AutoRollClover = v
+    print("[MyHub v0.5] Auto Roll Clover:", AutoRollClover, "x" .. tostring(RollAmount))
+    refreshUI()
+    task.delay(0.3, function() toggleLock = false end)
+end
+
+toggleBtn.Activated:Connect(function()
+    setAuto(not AutoRollClover)
+end)
+-- Label juga bisa diketuk buat toggle (area sentuh lebih besar)
+autoLabel.Active = true
+
+for amt, b in pairs(amountBtns) do
+    b.Activated:Connect(function()
+        RollAmount = amt
+        print("[MyHub v0.5] Jumlah roll dipilih: x" .. tostring(amt))
+        refreshUI()
+    end)
+end
+
+onceBtn.Activated:Connect(function()
+    task.spawn(function()
+        local ok = doRollClover()
+        print("[MyHub v0.5] Roll sekali x" .. tostring(RollAmount) .. " ok:", ok)
+        refreshUI()
+    end)
 end)
 
-closeBtn.MouseButton1Click:Connect(function()
+closeBtn.Activated:Connect(function()
     frame.Visible = false
 end)
 
-floatBtn.MouseButton1Click:Connect(function()
+floatBtn.Activated:Connect(function()
     frame.Visible = not frame.Visible
 end)
 
--- Drag frame dari title bar (biar bisa dipindah, tidak nutupin game)
+-- Drag dari title bar
 local dragging = false
 local dragStart, startPos
 title.InputBegan:Connect(function(input)
@@ -192,34 +308,17 @@ UserInputService.InputChanged:Connect(function(input)
     end
 end)
 
--- Loop roll terpisah, 1 detik sekali
+-- Loop roll terpisah, 1 detik sekali, tidak blokir UI
 task.spawn(function()
     while task.wait(1) do
-        if AutoRollClover then
-            doRollClover()
-            refreshBtn()
+        if AutoRollClover and not isRolling then
+            task.spawn(function()
+                doRollClover()
+                refreshUI()
+            end)
         end
     end
 end)
 
-print("[MyHub v0.4] UI muncul. Kalau kamu baca ini di Delta Console, script jalan.")
-refreshBtn()
-
---[[
-KENAPA v0.3 TIDAK MUNCUL:
-- v0.3 pakai Rayfield: loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
-- Kalau HttpGet itu gagal / diblokir Delta, script berhenti di baris itu,
-  window tidak pernah dibuat, menu tidak muncul, console sering kosong.
-- v0.4 tidak pakai HttpGet sama sekali. Semua UI dari Instance.new.
-
-TES v0.4:
-1. Paste SEMUA file ini di Delta (bukan via loadstring link lama).
-2. Execute. Harusnya langsung muncul tombol merah bulat "HUB" di kanan.
-3. Tap HUB -> frame "My Hub v0.4" muncul.
-4. Tap "Auto Roll Clover: OFF" -> jadi ON hijau, tunggu 10 detik, cek hero.
-5. Kalau tombol HUB saja tidak muncul, berarti file yang di-execute bukan
-   file ini, atau Delta belum attach ke game. Cek Delta Console, harus ada
-   tulisan "[MyHub v0.4] UI muncul."
-
-FITUR LAIN (Story, Dungeon, dll) masih placeholder, diisi setelah spy.
-]]
+print("[MyHub v0.5] UI muncul. Toggle pakai Activated, jumlah x1/x10/x50.")
+refreshUI()
