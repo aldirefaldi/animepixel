@@ -1,4 +1,14 @@
--- Anime Pixel Legends - My Hub v0.19 NO KEY - DASHBOARD LANDSCAPE
+-- Anime Pixel Legends - My Hub v0.20 NO KEY - DASHBOARD LANDSCAPE
+-- Baru di v0.20 (permintaan user 7 Des 17:09 - 'maunya bener bener bareng'):
+-- User TOLAK mode gantian. Satu-satunya celah yang belum diuji: Raid
+-- start -> Raid 'back' -> Story start. Kalau 'back' cuma menutup layar
+-- raid (bukan meninggalkan raid), maka Story bisa start sementara raid
+-- tetap jalan di server - itu baru BENERAN BARENG. Kalau 'back' itu
+-- meninggalkan raid, Story akan OK tapi raid mati (cek reward Raid).
+-- Tombol ungu 'TES BARENG (1x)' di navbar menjalankan urutan itu SEKALI
+-- (matiin dulu toggle Story+Raid biar bersih), lalu menampilkan hasil
+-- tiap langkah di baris status + jawaban lengkap di Console. Ini TES,
+-- bukan mode auto - hasilnya menentukan apakah bareng itu mungkin.
 -- Baru di v0.19 (tes user 7 Des 17:07 - AKALAN double farm):
 -- BUKTI dari screenshot user: Raid sendirian OK {ok:true, party:{...},
 -- Story sendirian OK {ok:true, stage:1}, tapi barengan salah satu PASTI
@@ -104,7 +114,7 @@
 --   execute ulang. Buat catat Asta yang tadi kelewat.
 -- Tanpa loadstring luar. Copy semua file ini -> paste di Delta -> Execute.
 
-print("[MyHub v0.19] Script mulai di-execute...")
+print("[MyHub v0.20] Script mulai di-execute...")
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -119,7 +129,7 @@ local okFind, rf = pcall(function()
 end)
 if okFind then remotesFolder = rf end
 if remotesFolder then RollRemote = remotesFolder:FindFirstChild("Roll") end
-print("[MyHub v0.19] Roll remote ketemu:", RollRemote ~= nil)
+print("[MyHub v0.20] Roll remote ketemu:", RollRemote ~= nil)
 
 local BannerMode = "limited"
 local FeaturedId = "tempest"
@@ -186,7 +196,7 @@ local function addHistory(name, rarity)
     local nm = tostring(name or "")
     local low = nm:lower()
     if #nm > 35 or low:find("just picked") or low:find("check it") or low:find("before you summon") or low:find("was just") or low:find("new mythic") then
-        print("[MyHub v0.19] Nama ditolak (kalimat pengumuman, bukan hero):", nm)
+        print("[MyHub v0.20] Nama ditolak (kalimat pengumuman, bukan hero):", nm)
         return false
     end
     if rarity == "Mitos" then MythicCount = MythicCount + 1
@@ -204,7 +214,7 @@ local function addHistory(name, rarity)
         table.insert(HistoryRest, 1, rarity .. " - " .. tostring(name or "???"))
         if #HistoryRest > 6 then table.remove(HistoryRest) end
     end
-    print("[MyHub v0.19] DAPAT " .. rarity .. ": " .. tostring(name))
+    print("[MyHub v0.20] DAPAT " .. rarity .. ": " .. tostring(name))
     return true
 end
 
@@ -289,7 +299,7 @@ local function doRoll()
         local okJ, js = pcall(function() return HttpService:JSONEncode(res) end)
         local raw = okJ and js or tostring(res)
         LastDebug = "Roll #" .. tostring(RollCount) .. ": " .. string.sub(raw, 1, 120)
-        print("[MyHub v0.19] Roll return raw:", raw)
+        print("[MyHub v0.20] Roll return raw:", raw)
         local visited = {}
         local added = 0
         if type(res) == "table" then
@@ -299,17 +309,17 @@ local function doRoll()
             if r then addHistory(res, r) added = 1 end
         end
         if added == 0 then
-            print("[MyHub v0.19] Tidak ada hasil terbaca di return ini. Cek Debug di hub.")
+            print("[MyHub v0.20] Tidak ada hasil terbaca di return ini. Cek Debug di hub.")
         end
     else
         LastDebug = "Roll gagal: " .. tostring(res)
-        print("[MyHub v0.19] Roll gagal:", tostring(res))
+        print("[MyHub v0.20] Roll gagal:", tostring(res))
     end
     return ok
 end
 
 local function scanFeatured()
-    print("[MyHub v0.19] Scan featured standar...")
+    print("[MyHub v0.20] Scan featured standar...")
     pcall(function()
         local found = 0
         for _, v in pairs(ReplicatedStorage:GetDescendants()) do
@@ -323,7 +333,7 @@ local function scanFeatured()
             end
         end
     end)
-    print("[MyHub v0.19] Scan selesai.")
+    print("[MyHub v0.20] Scan selesai.")
 end
 
 -- ===== UI NATIVE v0.11: DASHBOARD LANDSCAPE =====
@@ -339,15 +349,15 @@ local function getGuiParent()
 end
 
 local parent = getGuiParent()
-for _, n in ipairs({"MyHubV05", "MyHubV04", "MyHubV06", "MyHubV07", "MyHubV08", "MyHubV09", "MyHubV10", "MyHubV11", "MyHubV12", "MyHubV13", "MyHubV14", "MyHubV15", "MyHubV16", "MyHubV17", "MyHubV18"}) do
+for _, n in ipairs({"MyHubV05", "MyHubV04", "MyHubV06", "MyHubV07", "MyHubV08", "MyHubV09", "MyHubV10", "MyHubV11", "MyHubV12", "MyHubV13", "MyHubV14", "MyHubV15", "MyHubV16", "MyHubV17", "MyHubV18", "MyHubV19"}) do
     local o = parent:FindFirstChild(n)
     if o then o:Destroy() end
 end
-local old = parent:FindFirstChild("MyHubV19")
+local old = parent:FindFirstChild("MyHubV20")
 if old then old:Destroy() end
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "MyHubV19"
+gui.Name = "MyHubV20"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -405,7 +415,7 @@ local verBadge = Instance.new("TextLabel")
 verBadge.Size = UDim2.new(0, 92, 0, 22)
 verBadge.Position = UDim2.new(0, 330, 0, 12)
 verBadge.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
-verBadge.Text = "v0.19 • NO KEY"
+verBadge.Text = "v0.20 • NO KEY"
 verBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
 verBadge.TextSize = 11
 verBadge.Font = Enum.Font.GothamBold
@@ -701,6 +711,18 @@ farmTitle.Font = Enum.Font.GothamBold
 farmTitle.TextXAlignment = Enum.TextXAlignment.Left
 farmTitle.Parent = farmNav
 
+-- Tombol TES BARENG: uji celah 'Raid start -> back -> Story start' sekali.
+local testBtn = Instance.new("TextButton")
+testBtn.Size = UDim2.new(0, 184, 0, 16)
+testBtn.Position = UDim2.new(0, 440, 0, 3)
+testBtn.BackgroundColor3 = Color3.fromRGB(124, 58, 237)
+testBtn.Text = "TES BARENG (1x)"
+testBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+testBtn.TextSize = 10
+testBtn.Font = Enum.Font.GothamBold
+testBtn.Parent = farmNav
+Instance.new("UICorner", testBtn).CornerRadius = UDim.new(0, 8)
+
 local FarmRemotes = {
     story = remotesFolder and remotesFolder:FindFirstChild("Story") or nil,
     raid = remotesFolder and remotesFolder:FindFirstChild("Raid") or nil,
@@ -723,7 +745,8 @@ local FarmNames = { story = "Story", raid = "Raid", boss = "Boss Rush", dungeon 
 -- Ditampilkan di baris status navbar, supaya kelihatan apakah Raid
 -- benar-benar jalan di belakang Story atau ditolak server.
 local FarmStatus = { story = "belum jalan", raid = "belum jalan", boss = "belum jalan", dungeon = "belum jalan" }
-print("[MyHub v0.19] Farm remote ketemu - Story:", FarmRemotes.story ~= nil, "Raid:", FarmRemotes.raid ~= nil, "Speed:", speedRemote ~= nil)
+local FarmTestResult = ""
+print("[MyHub v0.20] Farm remote ketemu - Story:", FarmRemotes.story ~= nil, "Raid:", FarmRemotes.raid ~= nil, "Speed:", speedRemote ~= nil)
 
 local farmPills = {}
 for i, mode in ipairs({"story", "raid", "boss", "dungeon"}) do
@@ -800,6 +823,9 @@ local function refreshFarmUI()
     if FarmOn.story and FarmOn.raid and rotateCurrent then
         farmStatusLabel.Text = farmStatusLabel.Text .. "\nGANTIAN: " .. FarmNames[rotateCurrent] .. " • sisa " .. math.max(0, math.floor(rotateUntil - os.clock())) .. " dtk"
     end
+    if FarmTestResult ~= "" then
+        farmStatusLabel.Text = farmStatusLabel.Text .. "\n" .. FarmTestResult
+    end
 end
 
 -- Urutan panggilan dari log spy user (7 Des 16:39):
@@ -810,21 +836,21 @@ local function runFarmMode(mode)
         local r = FarmRemotes.story
         if r then
             local ok1, res1 = pcall(function() return r:InvokeServer("start", 1, 1) end)
-            print("[MyHub v0.19] Story start ->", fullRes(res1))
+            print("[MyHub v0.20] Story start ->", fullRes(res1))
             local sOk, sMsg = true, ""
             if ok1 then sOk, sMsg = respInfo(res1) else sOk, sMsg = false, tostring(res1) end
             FarmStatus.story = sOk and "OK" or ("GAGAL: " .. sMsg)
             if speedRemote then pcall(function() speedRemote:InvokeServer("wr", "ch1_1") end) end
         end
-        print("[MyHub v0.19] Auto Story:", FarmStatus.story)
+        print("[MyHub v0.20] Auto Story:", FarmStatus.story)
     elseif mode == "raid" then
         local r = FarmRemotes.raid
         if r then
             local ok1, res1 = pcall(function() return r:InvokeServer("create", 1, "raid_gun") end)
-            print("[MyHub v0.19] Raid create ->", fullRes(res1))
+            print("[MyHub v0.20] Raid create ->", fullRes(res1))
             task.wait(1)
             local ok2, res2 = pcall(function() return r:InvokeServer("start") end)
-            print("[MyHub v0.19] Raid start ->", fullRes(res2))
+            print("[MyHub v0.20] Raid start ->", fullRes(res2))
             local cOk, cMsg = true, ""
             if ok1 then cOk, cMsg = respInfo(res1) else cOk, cMsg = false, tostring(res1) end
             local sOk, sMsg = true, ""
@@ -837,7 +863,7 @@ local function runFarmMode(mode)
                 FarmStatus.raid = "OK"
             end
         end
-        print("[MyHub v0.19] Auto Raid:", FarmStatus.raid)
+        print("[MyHub v0.20] Auto Raid:", FarmStatus.raid)
     end
     refreshFarmUI()
 end
@@ -846,22 +872,22 @@ end
 local function stopFarmMode(mode)
     if mode == "story" and FarmRemotes.story then
         pcall(function() FarmRemotes.story:InvokeServer("leave") end)
-        print("[MyHub v0.19] Auto Story: leave.")
+        print("[MyHub v0.20] Auto Story: leave.")
     elseif mode == "raid" and FarmRemotes.raid then
         pcall(function() FarmRemotes.raid:InvokeServer("back") end)
-        print("[MyHub v0.19] Auto Raid: back.")
+        print("[MyHub v0.20] Auto Raid: back.")
     end
 end
 
 local function setFarm(mode, v)
     if v and not FarmRemotes[mode] then
-        print("[MyHub v0.19] Auto " .. FarmNames[mode] .. ": remote belum di-spy. Kirim log SimpleSpy dulu, nanti aku aktifin.")
+        print("[MyHub v0.20] Auto " .. FarmNames[mode] .. ": remote belum di-spy. Kirim log SimpleSpy dulu, nanti aku aktifin.")
         refreshFarmUI()
         return
     end
     local wasOn = FarmOn[mode]
     FarmOn[mode] = v
-    print("[MyHub v0.19] Auto " .. FarmNames[mode] .. ":", v)
+    print("[MyHub v0.20] Auto " .. FarmNames[mode] .. ":", v)
     if v then
         if FarmOn.story and FarmOn.raid then
             rotateCurrent = nil -- rotasi dimulai ulang dari Story oleh loop
@@ -879,6 +905,45 @@ end
 for mode, pill in pairs(farmPills) do
     pill.Activated:Connect(function() setFarm(mode, not FarmOn[mode]) end)
 end
+
+local testRunning = false
+testBtn.Activated:Connect(function()
+    if testRunning then return end
+    testRunning = true
+    -- Matiin dulu toggle farm biar loop gantian tidak mengganggu tes.
+    if FarmOn.story then setFarm("story", false) end
+    if FarmOn.raid then setFarm("raid", false) end
+    task.wait(1)
+    task.spawn(function()
+        local raidTxt, storyTxt = "?", "?"
+        if FarmRemotes.raid then
+            local ok1, res1 = pcall(function() return FarmRemotes.raid:InvokeServer("create", 1, "raid_gun") end)
+            print("[MyHub v0.20] TES Raid buat ->", fullRes(res1))
+            task.wait(1)
+            local ok2, res2 = pcall(function() return FarmRemotes.raid:InvokeServer("start") end)
+            print("[MyHub v0.20] TES Raid mulai ->", fullRes(res2))
+            local sOk, sMsg = true, ""
+            if ok2 then sOk, sMsg = respInfo(res2) else sOk, sMsg = false, tostring(res2) end
+            raidTxt = sOk and "OK" or ("GAGAL: " .. sMsg)
+            task.wait(3)
+            local ok3, res3 = pcall(function() return FarmRemotes.raid:InvokeServer("back") end)
+            print("[MyHub v0.20] TES Raid back ->", fullRes(res3))
+            task.wait(1)
+        end
+        if FarmRemotes.story then
+            local ok4, res4 = pcall(function() return FarmRemotes.story:InvokeServer("start", 1, 1) end)
+            print("[MyHub v0.20] TES Story mulai ->", fullRes(res4))
+            local sOk, sMsg = true, ""
+            if ok4 then sOk, sMsg = respInfo(res4) else sOk, sMsg = false, tostring(res4) end
+            storyTxt = sOk and "OK" or ("GAGAL: " .. sMsg)
+            if speedRemote then pcall(function() speedRemote:InvokeServer("wr", "ch1_1") end) end
+        end
+        FarmTestResult = "TES BARENG: Story " .. storyTxt .. " • Raid " .. raidTxt
+        refreshFarmUI()
+        print("[MyHub v0.20] TES BARENG:", FarmTestResult)
+        testRunning = false
+    end)
+end)
 
 local function bannerName()
     if BannerMode == "limited" then return "LIMITED (Clover)"
@@ -952,7 +1017,7 @@ local function setAuto(v)
     if toggleLock then return end
     toggleLock = true
     AutoRoll = v
-    print("[MyHub v0.19] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
+    print("[MyHub v0.20] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
     refreshUI()
     task.delay(0.3, function() toggleLock = false end)
 end
@@ -990,14 +1055,14 @@ updateBtn.Activated:Connect(function()
     FeaturedId = ""
     featBox.Text = "AUTO"
     scanFeatured()
-    print("[MyHub v0.19] Update Banner: STANDAR AUTO.")
+    print("[MyHub v0.20] Update Banner: STANDAR AUTO.")
     refreshUI()
 end)
 
 onceBtn.Activated:Connect(function()
     task.spawn(function()
         local ok = doRoll()
-        print("[MyHub v0.19] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
+        print("[MyHub v0.20] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
         refreshUI()
     end)
 end)
@@ -1013,7 +1078,7 @@ clearBtn.Activated:Connect(function()
     _G.MyHubLegendCountV14 = 0
     _G.MyHubEpicCountV14 = 0
     _G.MyHubRareCountV14 = 0
-    print("[MyHub v0.19] Riwayat gacha dihapus.")
+    print("[MyHub v0.20] Riwayat gacha dihapus.")
     refreshUI()
 end)
 
@@ -1128,7 +1193,7 @@ task.spawn(function()
                 rotateUntil = now + RotateDur[rotateCurrent]
                 -- mulai giliran baru ~5 dtk lagi (kasih waktu leave/back sampai)
                 FarmLastRun[rotateCurrent] = now - FarmInterval[rotateCurrent] + 5
-                print("[MyHub v0.19] Gantian: sekarang " .. FarmNames[rotateCurrent] .. " selama " .. RotateDur[rotateCurrent] .. " dtk.")
+                print("[MyHub v0.20] Gantian: sekarang " .. FarmNames[rotateCurrent] .. " selama " .. RotateDur[rotateCurrent] .. " dtk.")
             end
             local m = rotateCurrent
             if FarmRemotes[m] and (now - (FarmLastRun[m] or 0) >= FarmInterval[m]) then
@@ -1148,6 +1213,6 @@ task.spawn(function()
     end
 end)
 
-print("[MyHub v0.19] UI muncul. Dashboard landscape, Mitos/Legendaris di-pin di atas.")
+print("[MyHub v0.20] UI muncul. Dashboard landscape, Mitos/Legendaris di-pin di atas.")
 refreshUI()
 refreshFarmUI()
