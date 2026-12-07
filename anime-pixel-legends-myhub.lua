@@ -1,4 +1,10 @@
--- Anime Pixel Legends - My Hub v0.14 NO KEY - DASHBOARD LANDSCAPE
+-- Anime Pixel Legends - My Hub v0.15 NO KEY - DASHBOARD LANDSCAPE
+-- Baru di v0.15 (permintaan user 7 Des 16:24): panel AUTO FARM di bawah
+-- dashboard - toggle Story, Raid, Boss Rush, Dungeon (bisa ON barengan,
+-- jadi story jalan sambil raid + boss). Remote tiap mode BELUM ada:
+-- toggle tidak mau nyala sebelum remote-nya diisi dari log SimpleSpy
+-- user, supaya tidak menyesatkan. Kalau log sudah datang, tinggal isi
+-- FarmRemotes + runFarmMode, UI dan loop-nya sudah siap.
 -- Baru di v0.14 (laporan user 7 Des 14:39): jumlah kehitung BERLEBIHAN -
 -- 5x roll x1 jadi Langka 145. Penyebab: (1) listener RemoteEvent ikut
 -- menghitung hasil roll, padahal return InvokeServer SUDAH berisi semua
@@ -59,7 +65,7 @@
 --   execute ulang. Buat catat Asta yang tadi kelewat.
 -- Tanpa loadstring luar. Copy semua file ini -> paste di Delta -> Execute.
 
-print("[MyHub v0.14] Script mulai di-execute...")
+print("[MyHub v0.15] Script mulai di-execute...")
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -74,7 +80,7 @@ local okFind, rf = pcall(function()
 end)
 if okFind then remotesFolder = rf end
 if remotesFolder then RollRemote = remotesFolder:FindFirstChild("Roll") end
-print("[MyHub v0.14] Roll remote ketemu:", RollRemote ~= nil)
+print("[MyHub v0.15] Roll remote ketemu:", RollRemote ~= nil)
 
 local BannerMode = "limited"
 local FeaturedId = "tempest"
@@ -141,7 +147,7 @@ local function addHistory(name, rarity)
     local nm = tostring(name or "")
     local low = nm:lower()
     if #nm > 35 or low:find("just picked") or low:find("check it") or low:find("before you summon") or low:find("was just") or low:find("new mythic") then
-        print("[MyHub v0.14] Nama ditolak (kalimat pengumuman, bukan hero):", nm)
+        print("[MyHub v0.15] Nama ditolak (kalimat pengumuman, bukan hero):", nm)
         return false
     end
     if rarity == "Mitos" then MythicCount = MythicCount + 1
@@ -159,7 +165,7 @@ local function addHistory(name, rarity)
         table.insert(HistoryRest, 1, rarity .. " - " .. tostring(name or "???"))
         if #HistoryRest > 6 then table.remove(HistoryRest) end
     end
-    print("[MyHub v0.14] DAPAT " .. rarity .. ": " .. tostring(name))
+    print("[MyHub v0.15] DAPAT " .. rarity .. ": " .. tostring(name))
     return true
 end
 
@@ -244,7 +250,7 @@ local function doRoll()
         local okJ, js = pcall(function() return HttpService:JSONEncode(res) end)
         local raw = okJ and js or tostring(res)
         LastDebug = "Roll #" .. tostring(RollCount) .. ": " .. string.sub(raw, 1, 120)
-        print("[MyHub v0.14] Roll return raw:", raw)
+        print("[MyHub v0.15] Roll return raw:", raw)
         local visited = {}
         local added = 0
         if type(res) == "table" then
@@ -254,17 +260,17 @@ local function doRoll()
             if r then addHistory(res, r) added = 1 end
         end
         if added == 0 then
-            print("[MyHub v0.14] Tidak ada hasil terbaca di return ini. Cek Debug di hub.")
+            print("[MyHub v0.15] Tidak ada hasil terbaca di return ini. Cek Debug di hub.")
         end
     else
         LastDebug = "Roll gagal: " .. tostring(res)
-        print("[MyHub v0.14] Roll gagal:", tostring(res))
+        print("[MyHub v0.15] Roll gagal:", tostring(res))
     end
     return ok
 end
 
 local function scanFeatured()
-    print("[MyHub v0.14] Scan featured standar...")
+    print("[MyHub v0.15] Scan featured standar...")
     pcall(function()
         local found = 0
         for _, v in pairs(ReplicatedStorage:GetDescendants()) do
@@ -278,7 +284,7 @@ local function scanFeatured()
             end
         end
     end)
-    print("[MyHub v0.14] Scan selesai.")
+    print("[MyHub v0.15] Scan selesai.")
 end
 
 -- ===== UI NATIVE v0.11: DASHBOARD LANDSCAPE =====
@@ -294,15 +300,15 @@ local function getGuiParent()
 end
 
 local parent = getGuiParent()
-for _, n in ipairs({"MyHubV05", "MyHubV04", "MyHubV06", "MyHubV07", "MyHubV08", "MyHubV09", "MyHubV10", "MyHubV11", "MyHubV12", "MyHubV13"}) do
+for _, n in ipairs({"MyHubV05", "MyHubV04", "MyHubV06", "MyHubV07", "MyHubV08", "MyHubV09", "MyHubV10", "MyHubV11", "MyHubV12", "MyHubV13", "MyHubV14"}) do
     local o = parent:FindFirstChild(n)
     if o then o:Destroy() end
 end
-local old = parent:FindFirstChild("MyHubV14")
+local old = parent:FindFirstChild("MyHubV15")
 if old then old:Destroy() end
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "MyHubV14"
+gui.Name = "MyHubV15"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -321,8 +327,8 @@ floatBtn.Parent = gui
 Instance.new("UICorner", floatBtn).CornerRadius = UDim.new(0, 28)
 
 local frame = Instance.new("Frame")
-frame.Size = UDim2.new(0, 660, 0, 360)
-frame.Position = UDim2.new(0.5, -330, 0.5, -180)
+frame.Size = UDim2.new(0, 660, 0, 472)
+frame.Position = UDim2.new(0.5, -330, 0.5, -236)
 frame.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
 frame.BorderSizePixel = 0
 frame.Parent = gui
@@ -360,7 +366,7 @@ local verBadge = Instance.new("TextLabel")
 verBadge.Size = UDim2.new(0, 92, 0, 22)
 verBadge.Position = UDim2.new(0, 330, 0, 12)
 verBadge.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
-verBadge.Text = "v0.14 • NO KEY"
+verBadge.Text = "v0.15 • NO KEY"
 verBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
 verBadge.TextSize = 11
 verBadge.Font = Enum.Font.GothamBold
@@ -623,6 +629,129 @@ debugLabel.TextYAlignment = Enum.TextYAlignment.Top
 debugLabel.TextWrapped = true
 debugLabel.Parent = rightPanel
 
+
+-- Panel bawah: AUTO FARM (Story / Raid / Boss Rush / Dungeon)
+-- Remote tiap mode BELUM ada - butuh log SimpleSpy dari user. Toggle tidak
+-- mau nyala sebelum remote-nya diisi, supaya tidak menyesatkan.
+local farmPanel = Instance.new("Frame")
+farmPanel.Size = UDim2.new(0, 636, 0, 100)
+farmPanel.Position = UDim2.new(0, 12, 0, 360)
+farmPanel.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
+farmPanel.BorderSizePixel = 0
+farmPanel.Parent = frame
+Instance.new("UICorner", farmPanel).CornerRadius = UDim.new(0, 12)
+
+local farmTitle = Instance.new("TextLabel")
+farmTitle.Size = UDim2.new(0, 612, 0, 16)
+farmTitle.Position = UDim2.new(0, 12, 0, 10)
+farmTitle.BackgroundTransparency = 1
+farmTitle.Text = "AUTO FARM  •  STORY + RAID + BOSS + DUNGEON  (INSTANT FARMING)"
+farmTitle.TextColor3 = Color3.fromRGB(148, 163, 184)
+farmTitle.TextSize = 11
+farmTitle.Font = Enum.Font.GothamBold
+farmTitle.TextXAlignment = Enum.TextXAlignment.Left
+farmTitle.Parent = farmPanel
+
+local FarmRemotes = { story = nil, raid = nil, boss = nil, dungeon = nil }
+local FarmOn = { story = false, raid = false, boss = false, dungeon = false }
+local FarmNames = { story = "Story", raid = "Raid", boss = "Boss Rush", dungeon = "Dungeon" }
+local farmCards = {}
+
+for i, mode in ipairs({"story", "raid", "boss", "dungeon"}) do
+    local card = Instance.new("Frame")
+    card.Size = UDim2.new(0, 148, 0, 56)
+    card.Position = UDim2.new(0, 12 + (i - 1) * 156, 0, 32)
+    card.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+    card.BorderSizePixel = 0
+    card.Parent = farmPanel
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 8)
+
+    local nm = Instance.new("TextLabel")
+    nm.Size = UDim2.new(0, 84, 0, 18)
+    nm.Position = UDim2.new(0, 8, 0, 6)
+    nm.BackgroundTransparency = 1
+    nm.Text = FarmNames[mode]
+    nm.TextColor3 = Color3.fromRGB(255, 255, 255)
+    nm.TextSize = 13
+    nm.Font = Enum.Font.GothamBold
+    nm.TextXAlignment = Enum.TextXAlignment.Left
+    nm.Parent = card
+
+    local st = Instance.new("TextLabel")
+    st.Size = UDim2.new(0, 84, 0, 14)
+    st.Position = UDim2.new(0, 8, 0, 28)
+    st.BackgroundTransparency = 1
+    st.Text = "SPY DULU"
+    st.TextColor3 = Color3.fromRGB(245, 158, 11)
+    st.TextSize = 10
+    st.Font = Enum.Font.GothamBold
+    st.TextXAlignment = Enum.TextXAlignment.Left
+    st.Parent = card
+
+    local tog = Instance.new("TextButton")
+    tog.Size = UDim2.new(0, 44, 0, 22)
+    tog.Position = UDim2.new(0, 96, 0, 17)
+    tog.BackgroundColor3 = Color3.fromRGB(71, 85, 105)
+    tog.Text = ""
+    tog.Parent = card
+    Instance.new("UICorner", tog).CornerRadius = UDim.new(0, 11)
+
+    local kb = Instance.new("Frame")
+    kb.Size = UDim2.new(0, 18, 0, 18)
+    kb.Position = UDim2.new(0, 2, 0, 2)
+    kb.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    kb.BorderSizePixel = 0
+    kb.Parent = tog
+    Instance.new("UICorner", kb).CornerRadius = UDim.new(0, 9)
+
+    farmCards[mode] = { toggle = tog, knob = kb, status = st }
+end
+
+local function refreshFarmUI()
+    for mode, c in pairs(farmCards) do
+        if FarmOn[mode] then
+            c.toggle.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
+            c.knob.Position = UDim2.new(0, 24, 0, 2)
+            c.status.Text = "ON"
+            c.status.TextColor3 = Color3.fromRGB(74, 222, 128)
+        else
+            c.toggle.BackgroundColor3 = Color3.fromRGB(71, 85, 105)
+            c.knob.Position = UDim2.new(0, 2, 0, 2)
+            if FarmRemotes[mode] then
+                c.status.Text = "OFF"
+                c.status.TextColor3 = Color3.fromRGB(148, 163, 184)
+            else
+                c.status.Text = "SPY DULU"
+                c.status.TextColor3 = Color3.fromRGB(245, 158, 11)
+            end
+        end
+    end
+end
+
+local function setFarm(mode, v)
+    if v and not FarmRemotes[mode] then
+        print("[MyHub v0.15] Auto " .. FarmNames[mode] .. ": remote belum di-spy. Kirim log SimpleSpy dulu, nanti aku aktifin.")
+        refreshFarmUI()
+        return
+    end
+    FarmOn[mode] = v
+    print("[MyHub v0.15] Auto " .. FarmNames[mode] .. ":", v)
+    refreshFarmUI()
+end
+
+for mode, c in pairs(farmCards) do
+    c.toggle.Activated:Connect(function() setFarm(mode, not FarmOn[mode]) end)
+end
+
+-- Dipanggil tiap 3 detik untuk mode farm yang ON. Isi pemanggilan remote
+-- di sini SETELAH log spy user datang (nama remote + args beda tiap mode).
+local function runFarmMode(mode)
+    local r = FarmRemotes[mode]
+    if not r then return end
+    print("[MyHub v0.15] Jalankan Auto " .. FarmNames[mode] .. ".")
+    -- TODO dari log spy: r:InvokeServer(...) atau r:FireServer(...)
+end
+
 local function bannerName()
     if BannerMode == "limited" then return "LIMITED (Clover)"
     elseif BannerMode == "standard" then
@@ -695,7 +824,7 @@ local function setAuto(v)
     if toggleLock then return end
     toggleLock = true
     AutoRoll = v
-    print("[MyHub v0.14] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
+    print("[MyHub v0.15] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
     refreshUI()
     task.delay(0.3, function() toggleLock = false end)
 end
@@ -733,14 +862,14 @@ updateBtn.Activated:Connect(function()
     FeaturedId = ""
     featBox.Text = "AUTO"
     scanFeatured()
-    print("[MyHub v0.14] Update Banner: STANDAR AUTO.")
+    print("[MyHub v0.15] Update Banner: STANDAR AUTO.")
     refreshUI()
 end)
 
 onceBtn.Activated:Connect(function()
     task.spawn(function()
         local ok = doRoll()
-        print("[MyHub v0.14] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
+        print("[MyHub v0.15] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
         refreshUI()
     end)
 end)
@@ -756,7 +885,7 @@ clearBtn.Activated:Connect(function()
     _G.MyHubLegendCountV14 = 0
     _G.MyHubEpicCountV14 = 0
     _G.MyHubRareCountV14 = 0
-    print("[MyHub v0.14] Riwayat gacha dihapus.")
+    print("[MyHub v0.15] Riwayat gacha dihapus.")
     refreshUI()
 end)
 
@@ -797,5 +926,15 @@ task.spawn(function()
     end
 end)
 
-print("[MyHub v0.14] UI muncul. Dashboard landscape, Mitos/Legendaris di-pin di atas.")
+task.spawn(function()
+    while task.wait(3) do
+        if MySession ~= _G.MyHubSession then break end
+        for mode, on in pairs(FarmOn) do
+            if on then task.spawn(runFarmMode, mode) end
+        end
+    end
+end)
+
+print("[MyHub v0.15] UI muncul. Dashboard landscape, Mitos/Legendaris di-pin di atas.")
 refreshUI()
+refreshFarmUI()
