@@ -1,4 +1,15 @@
--- Anime Pixel Legends - My Hub v0.10 NO KEY - UI NATIVE
+-- Anime Pixel Legends - My Hub v0.11 NO KEY - DASHBOARD LANDSCAPE
+-- Baru di v0.11 (laporan user 7 Des 12:31):
+-- 1. UI dirombak jadi dashboard landscape 660x360 ala admin: header bar +
+--    2 panel (kiri kontrol, kanan hasil), kartu statistik 4 rarity,
+--    drag dari header bar atas, tombol HUB tetap ada.
+-- 2. Parser diperbaiki: entri palsu "A new Mythic was just picked..."
+--    masuk karena listener RemoteEvent mengira kalimat pengumuman itu
+--    nama hero. Sekarang string kalimat panjang TIDAK dihitung sebagai
+--    hero, dan nama hero kalimat juga ditolak di addHistory.
+-- 3. Tombol "Hapus" buat bersihin riwayat + counter (hapus entri palsu).
+-- 4. Auto Roll diperlambat ke 2 detik: Debug Roll #13 menunjukkan
+--    server menolak "Summoning too..." (terlalu cepat) saat roll 1 detik.
 -- Baru di v0.10 (permintaan user 7 Des 12:17): Mitos/Legendaris di-PIN di ATAS,
 -- Epik/Langka di bawah garis pemisah, jadi Mitos tidak kegeser Langka.
 -- Perbaikan dari v0.8 (permintaan user 7 Des 12:16): tampilkan SEMUA hasil
@@ -25,7 +36,7 @@
 --   execute ulang. Buat catat Asta yang tadi kelewat.
 -- Tanpa loadstring luar. Copy semua file ini -> paste di Delta -> Execute.
 
-print("[MyHub v0.10] Script mulai di-execute...")
+print("[MyHub v0.11] Script mulai di-execute...")
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -40,7 +51,7 @@ local okFind, rf = pcall(function()
 end)
 if okFind then remotesFolder = rf end
 if remotesFolder then RollRemote = remotesFolder:FindFirstChild("Roll") end
-print("[MyHub v0.10] Roll remote ketemu:", RollRemote ~= nil)
+print("[MyHub v0.11] Roll remote ketemu:", RollRemote ~= nil)
 
 local BannerMode = "limited"
 local FeaturedId = "tempest"
@@ -82,6 +93,17 @@ local function normRarity(raw)
     return nil
 end
 
+
+local function isRarityWord(raw)
+    if raw == nil then return nil end
+    local s = tostring(raw):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    if s == "mitos" or s == "mythic" then return "Mitos" end
+    if s == "legendaris" or s == "legendary" then return "Legendaris" end
+    if s == "epik" or s == "epic" then return "Epik" end
+    if s == "langka" or s == "rare" then return "Langka" end
+    return nil
+end
+
 local function getField(t, ...)
     if type(t) ~= "table" then return nil end
     for _, k in ipairs({...}) do
@@ -92,6 +114,13 @@ end
 
 local function addHistory(name, rarity)
     if rarity == nil then return false end
+    -- Tolak nama kalimat pengumuman, misal "A new Mythic was just picked..."
+    local nm = tostring(name or "")
+    local low = nm:lower()
+    if #nm > 35 or low:find("just picked") or low:find("check it") or low:find("before you summon") or low:find("was just") or low:find("new mythic") then
+        print("[MyHub v0.11] Nama ditolak (kalimat pengumuman, bukan hero):", nm)
+        return false
+    end
     if rarity == "Mitos" then MythicCount = MythicCount + 1
     elseif rarity == "Legendaris" then LegendaryCount = LegendaryCount + 1
     elseif rarity == "Epik" then EpicCount = EpicCount + 1
@@ -107,7 +136,7 @@ local function addHistory(name, rarity)
         table.insert(HistoryRest, 1, rarity .. " - " .. tostring(name or "???"))
         if #HistoryRest > 6 then table.remove(HistoryRest) end
     end
-    print("[MyHub v0.10] DAPAT " .. rarity .. ": " .. tostring(name))
+    print("[MyHub v0.11] DAPAT " .. rarity .. ": " .. tostring(name))
     return true
 end
 
@@ -144,10 +173,14 @@ local function scanForHeroes(t, depth, visited)
         if type(v) == "table" then
             added = added + scanForHeroes(v, depth + 1, visited)
         elseif type(v) == "string" then
-            local r = normRarity(v)
+            -- Hanya kata rarity persis ("Mythic", "Epic", ...). Kalimat
+            -- pengumuman seperti "A new Mythic was just picked..." diabaikan.
+            local r = isRarityWord(v)
             if r then
-                local n = name or (type(t[1]) == "string" and t[1] or nil)
-                if addHistory(n or v, r) then added = added + 1 end
+                local n = name or (type(t[1]) == "string" and isRarityWord(t[1]) == nil and t[1] or nil)
+                if n and n ~= v then
+                    if addHistory(n, r) then added = added + 1 end
+                end
                 break
             end
         end
@@ -179,21 +212,21 @@ local function doRoll()
         local okJ, js = pcall(function() return HttpService:JSONEncode(res) end)
         local raw = okJ and js or tostring(res)
         LastDebug = "Roll #" .. tostring(RollCount) .. ": " .. string.sub(raw, 1, 120)
-        print("[MyHub v0.10] Roll return raw:", raw)
+        print("[MyHub v0.11] Roll return raw:", raw)
         local visited = {}
         local added = 0
         if type(res) == "table" then
             added = scanForHeroes(res, 0, visited)
         elseif type(res) == "string" then
-            local r = normRarity(res)
+            local r = isRarityWord(res)
             if r then addHistory(res, r) added = 1 end
         end
         if added == 0 then
-            print("[MyHub v0.10] Tidak ada hasil terbaca di return ini. Cek Debug di hub.")
+            print("[MyHub v0.11] Tidak ada hasil terbaca di return ini. Cek Debug di hub.")
         end
     else
         LastDebug = "Roll gagal: " .. tostring(res)
-        print("[MyHub v0.10] Roll gagal:", tostring(res))
+        print("[MyHub v0.11] Roll gagal:", tostring(res))
     end
     return ok
 end
@@ -217,11 +250,11 @@ local function hookRemoteEvents()
             end
         end
     end)
-    print("[MyHub v0.10] Listener RemoteEvent dipasang.")
+    print("[MyHub v0.11] Listener RemoteEvent dipasang.")
 end
 
 local function scanFeatured()
-    print("[MyHub v0.10] Scan featured standar...")
+    print("[MyHub v0.11] Scan featured standar...")
     pcall(function()
         local found = 0
         for _, v in pairs(ReplicatedStorage:GetDescendants()) do
@@ -235,10 +268,13 @@ local function scanFeatured()
             end
         end
     end)
-    print("[MyHub v0.10] Scan selesai.")
+    print("[MyHub v0.11] Scan selesai.")
 end
 
--- ===== UI NATIVE =====
+-- ===== UI NATIVE v0.11: DASHBOARD LANDSCAPE =====
+-- Layout landscape 660x360, gaya dashboard admin: header bar + 2 panel.
+-- Kiri: kontrol (banner, jumlah, auto roll). Kanan: hasil gacha + catat manual.
+-- Drag dari header bar atas.
 local function getGuiParent()
     local ok, hui = pcall(gethui)
     if ok and hui then return hui end
@@ -248,15 +284,15 @@ local function getGuiParent()
 end
 
 local parent = getGuiParent()
-for _, n in ipairs({"MyHubV05", "MyHubV04", "MyHubV06", "MyHubV08"}) do
+for _, n in ipairs({"MyHubV05", "MyHubV04", "MyHubV06", "MyHubV07", "MyHubV08", "MyHubV09", "MyHubV10"}) do
     local o = parent:FindFirstChild(n)
     if o then o:Destroy() end
 end
-local old = parent:FindFirstChild("MyHubV10")
+local old = parent:FindFirstChild("MyHubV11")
 if old then old:Destroy() end
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "MyHubV10"
+gui.Name = "MyHubV11"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -275,149 +311,182 @@ floatBtn.Parent = gui
 Instance.new("UICorner", floatBtn).CornerRadius = UDim.new(0, 28)
 
 local frame = Instance.new("Frame")
-frame.Size = UDim2.new(0, 280, 0, 584)
-frame.Position = UDim2.new(0.5, -140, 0.5, -292)
-frame.BackgroundColor3 = Color3.fromRGB(21, 29, 54)
+frame.Size = UDim2.new(0, 660, 0, 360)
+frame.Position = UDim2.new(0.5, -330, 0.5, -180)
+frame.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
 frame.BorderSizePixel = 0
 frame.Parent = gui
-Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 14)
+
+-- Header bar
+local header = Instance.new("Frame")
+header.Size = UDim2.new(1, 0, 0, 46)
+header.Position = UDim2.new(0, 0, 0, 0)
+header.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
+header.BorderSizePixel = 0
+header.Parent = frame
+Instance.new("UICorner", header).CornerRadius = UDim.new(0, 14)
+
+local accent = Instance.new("Frame")
+accent.Size = UDim2.new(0, 4, 0, 28)
+accent.Position = UDim2.new(0, 12, 0, 9)
+accent.BackgroundColor3 = Color3.fromRGB(245, 158, 11)
+accent.BorderSizePixel = 0
+accent.Parent = header
+Instance.new("UICorner", accent).CornerRadius = UDim.new(0, 2)
 
 local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -40, 0, 36)
-title.Position = UDim2.new(0, 12, 0, 0)
+title.Size = UDim2.new(0, 300, 0, 46)
+title.Position = UDim2.new(0, 24, 0, 0)
 title.BackgroundTransparency = 1
-title.Text = "My Hub v0.10 [NO KEY]"
+title.Text = "MY HUB  •  Anime Pixel Legends"
 title.TextColor3 = Color3.fromRGB(255, 255, 255)
 title.TextSize = 16
 title.Font = Enum.Font.GothamBold
 title.TextXAlignment = Enum.TextXAlignment.Left
-title.Parent = frame
+title.Parent = header
+
+local verBadge = Instance.new("TextLabel")
+verBadge.Size = UDim2.new(0, 92, 0, 22)
+verBadge.Position = UDim2.new(0, 330, 0, 12)
+verBadge.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
+verBadge.Text = "v0.11 • NO KEY"
+verBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
+verBadge.TextSize = 11
+verBadge.Font = Enum.Font.GothamBold
+verBadge.Parent = header
+Instance.new("UICorner", verBadge).CornerRadius = UDim.new(0, 11)
+
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(0, 150, 0, 22)
+statusLabel.Position = UDim2.new(0, 430, 0, 12)
+statusLabel.BackgroundColor3 = Color3.fromRGB(20, 83, 45)
+statusLabel.Text = "● Roll: ketemu"
+statusLabel.TextColor3 = Color3.fromRGB(187, 247, 208)
+statusLabel.TextSize = 11
+statusLabel.Font = Enum.Font.GothamBold
+statusLabel.Parent = header
+Instance.new("UICorner", statusLabel).CornerRadius = UDim.new(0, 11)
 
 local closeBtn = Instance.new("TextButton")
-closeBtn.Size = UDim2.new(0, 28, 0, 28)
-closeBtn.Position = UDim2.new(1, -34, 0, 4)
-closeBtn.BackgroundColor3 = Color3.fromRGB(230, 57, 70)
+closeBtn.Size = UDim2.new(0, 30, 0, 30)
+closeBtn.Position = UDim2.new(0, 618, 0, 8)
+closeBtn.BackgroundColor3 = Color3.fromRGB(220, 38, 38)
 closeBtn.Text = "X"
 closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 closeBtn.TextSize = 14
 closeBtn.Font = Enum.Font.GothamBold
-closeBtn.Parent = frame
+closeBtn.Parent = header
 Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 8)
 
-local statusLabel = Instance.new("TextLabel")
-statusLabel.Size = UDim2.new(1, -24, 0, 20)
-statusLabel.Position = UDim2.new(0, 12, 0, 38)
-statusLabel.BackgroundTransparency = 1
-statusLabel.Text = "Roll: ketemu | Roll: 0x"
-statusLabel.TextColor3 = Color3.fromRGB(245, 197, 24)
-statusLabel.TextSize = 13
-statusLabel.Font = Enum.Font.Gotham
-statusLabel.TextXAlignment = Enum.TextXAlignment.Left
-statusLabel.Parent = frame
+-- Panel kiri: kontrol
+local leftPanel = Instance.new("Frame")
+leftPanel.Size = UDim2.new(0, 310, 0, 294)
+leftPanel.Position = UDim2.new(0, 12, 0, 54)
+leftPanel.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
+leftPanel.BorderSizePixel = 0
+leftPanel.Parent = frame
+Instance.new("UICorner", leftPanel).CornerRadius = UDim.new(0, 12)
 
-local bannerLabel = Instance.new("TextLabel")
-bannerLabel.Size = UDim2.new(1, -24, 0, 20)
-bannerLabel.Position = UDim2.new(0, 12, 0, 62)
-bannerLabel.BackgroundTransparency = 1
-bannerLabel.Text = "Banner (pilih dulu):"
-bannerLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-bannerLabel.TextSize = 13
-bannerLabel.Font = Enum.Font.GothamBold
-bannerLabel.TextXAlignment = Enum.TextXAlignment.Left
-bannerLabel.Parent = frame
+local function sectionLabel(parentFrame, text, x, y)
+    local l = Instance.new("TextLabel")
+    l.Size = UDim2.new(0, 200, 0, 16)
+    l.Position = UDim2.new(0, x, 0, y)
+    l.BackgroundTransparency = 1
+    l.Text = text
+    l.TextColor3 = Color3.fromRGB(148, 163, 184)
+    l.TextSize = 11
+    l.Font = Enum.Font.GothamBold
+    l.TextXAlignment = Enum.TextXAlignment.Left
+    l.Parent = parentFrame
+    return l
+end
+
+sectionLabel(leftPanel, "BANNER", 12, 10)
 
 local bannerBtns = {}
 for i, b in ipairs({{id="limited", text="LIMITED"}, {id="standard", text="STANDAR"}, {id="all", text="SEMUA"}}) do
     local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(0, 78, 0, 34)
-    btn.Position = UDim2.new(0, 12 + (i - 1) * 86, 0, 86)
-    btn.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+    btn.Size = UDim2.new(0, 90, 0, 36)
+    btn.Position = UDim2.new(0, 12 + (i - 1) * 98, 0, 30)
+    btn.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
     btn.Text = b.text
     btn.TextColor3 = Color3.fromRGB(255, 255, 255)
     btn.TextSize = 12
     btn.Font = Enum.Font.GothamBold
-    btn.Parent = frame
-    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+    btn.Parent = leftPanel
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 9)
     bannerBtns[b.id] = btn
 end
 
 local featLabel = Instance.new("TextLabel")
-featLabel.Size = UDim2.new(1, -24, 0, 18)
-featLabel.Position = UDim2.new(0, 12, 0, 126)
+featLabel.Size = UDim2.new(0, 286, 0, 14)
+featLabel.Position = UDim2.new(0, 12, 0, 74)
 featLabel.BackgroundTransparency = 1
 featLabel.Text = "Featured Standar (manual, kalau tidak AUTO):"
-featLabel.TextColor3 = Color3.fromRGB(180, 180, 200)
+featLabel.TextColor3 = Color3.fromRGB(148, 163, 184)
 featLabel.TextSize = 11
 featLabel.Font = Enum.Font.Gotham
 featLabel.TextXAlignment = Enum.TextXAlignment.Left
-featLabel.Parent = frame
+featLabel.Parent = leftPanel
 
 local featBox = Instance.new("TextBox")
-featBox.Size = UDim2.new(0, 150, 0, 32)
-featBox.Position = UDim2.new(0, 12, 0, 146)
+featBox.Size = UDim2.new(0, 168, 0, 32)
+featBox.Position = UDim2.new(0, 12, 0, 92)
 featBox.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 featBox.Text = "tempest"
 featBox.TextColor3 = Color3.fromRGB(0, 0, 0)
 featBox.TextSize = 14
 featBox.Font = Enum.Font.GothamBold
 featBox.ClearTextOnFocus = false
-featBox.Parent = frame
+featBox.Parent = leftPanel
 Instance.new("UICorner", featBox).CornerRadius = UDim.new(0, 8)
 
 local updateBtn = Instance.new("TextButton")
-updateBtn.Size = UDim2.new(0, 96, 0, 32)
-updateBtn.Position = UDim2.new(0, 172, 0, 146)
-updateBtn.BackgroundColor3 = Color3.fromRGB(34, 139, 34)
+updateBtn.Size = UDim2.new(0, 110, 0, 32)
+updateBtn.Position = UDim2.new(0, 188, 0, 92)
+updateBtn.BackgroundColor3 = Color3.fromRGB(22, 163, 74)
 updateBtn.Text = "Update Banner"
 updateBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 updateBtn.TextSize = 12
 updateBtn.Font = Enum.Font.GothamBold
-updateBtn.Parent = frame
+updateBtn.Parent = leftPanel
 Instance.new("UICorner", updateBtn).CornerRadius = UDim.new(0, 8)
 
-local amountLabel = Instance.new("TextLabel")
-amountLabel.Size = UDim2.new(1, -24, 0, 20)
-amountLabel.Position = UDim2.new(0, 12, 0, 186)
-amountLabel.BackgroundTransparency = 1
-amountLabel.Text = "Jumlah Roll:"
-amountLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-amountLabel.TextSize = 13
-amountLabel.Font = Enum.Font.GothamBold
-amountLabel.TextXAlignment = Enum.TextXAlignment.Left
-amountLabel.Parent = frame
+sectionLabel(leftPanel, "JUMLAH ROLL", 12, 132)
 
 local amountBtns = {}
 for i, amt in ipairs({1, 10, 50}) do
     local b = Instance.new("TextButton")
-    b.Size = UDim2.new(0, 78, 0, 36)
-    b.Position = UDim2.new(0, 12 + (i - 1) * 86, 0, 210)
-    b.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+    b.Size = UDim2.new(0, 90, 0, 36)
+    b.Position = UDim2.new(0, 12 + (i - 1) * 98, 0, 150)
+    b.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
     b.Text = "x" .. tostring(amt)
     b.TextColor3 = Color3.fromRGB(255, 255, 255)
     b.TextSize = 15
     b.Font = Enum.Font.GothamBold
-    b.Parent = frame
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
+    b.Parent = leftPanel
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 9)
     amountBtns[amt] = b
 end
 
 local autoLabel = Instance.new("TextLabel")
-autoLabel.Size = UDim2.new(0, 170, 0, 32)
-autoLabel.Position = UDim2.new(0, 12, 0, 254)
+autoLabel.Size = UDim2.new(0, 120, 0, 30)
+autoLabel.Position = UDim2.new(0, 12, 0, 196)
 autoLabel.BackgroundTransparency = 1
 autoLabel.Text = "Auto Roll"
 autoLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 autoLabel.TextSize = 15
 autoLabel.Font = Enum.Font.GothamBold
 autoLabel.TextXAlignment = Enum.TextXAlignment.Left
-autoLabel.Parent = frame
+autoLabel.Parent = leftPanel
 
 local toggleBtn = Instance.new("TextButton")
 toggleBtn.Size = UDim2.new(0, 60, 0, 30)
-toggleBtn.Position = UDim2.new(1, -72, 0, 255)
-toggleBtn.BackgroundColor3 = Color3.fromRGB(80, 80, 90)
+toggleBtn.Position = UDim2.new(0, 238, 0, 196)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(71, 85, 105)
 toggleBtn.Text = ""
-toggleBtn.Parent = frame
+toggleBtn.Parent = leftPanel
 Instance.new("UICorner", toggleBtn).CornerRadius = UDim.new(0, 15)
 
 local knob = Instance.new("Frame")
@@ -429,42 +498,98 @@ knob.Parent = toggleBtn
 Instance.new("UICorner", knob).CornerRadius = UDim.new(0, 13)
 
 local stateLabel = Instance.new("TextLabel")
-stateLabel.Size = UDim2.new(1, -24, 0, 18)
-stateLabel.Position = UDim2.new(0, 12, 0, 290)
+stateLabel.Size = UDim2.new(0, 286, 0, 16)
+stateLabel.Position = UDim2.new(0, 12, 0, 232)
 stateLabel.BackgroundTransparency = 1
 stateLabel.Text = "Status: OFF"
-stateLabel.TextColor3 = Color3.fromRGB(180, 180, 200)
+stateLabel.TextColor3 = Color3.fromRGB(148, 163, 184)
 stateLabel.TextSize = 12
 stateLabel.Font = Enum.Font.Gotham
 stateLabel.TextXAlignment = Enum.TextXAlignment.Left
-stateLabel.Parent = frame
+stateLabel.Parent = leftPanel
 
 local onceBtn = Instance.new("TextButton")
-onceBtn.Size = UDim2.new(1, -24, 0, 36)
-onceBtn.Position = UDim2.new(0, 12, 0, 312)
-onceBtn.BackgroundColor3 = Color3.fromRGB(245, 197, 24)
+onceBtn.Size = UDim2.new(0, 286, 0, 32)
+onceBtn.Position = UDim2.new(0, 12, 0, 254)
+onceBtn.BackgroundColor3 = Color3.fromRGB(245, 158, 11)
 onceBtn.Text = "Roll Sekali"
 onceBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
 onceBtn.TextSize = 14
 onceBtn.Font = Enum.Font.GothamBold
-onceBtn.Parent = frame
-Instance.new("UICorner", onceBtn).CornerRadius = UDim.new(0, 10)
+onceBtn.Parent = leftPanel
+Instance.new("UICorner", onceBtn).CornerRadius = UDim.new(0, 9)
+
+-- Panel kanan: hasil gacha
+local rightPanel = Instance.new("Frame")
+rightPanel.Size = UDim2.new(0, 310, 0, 294)
+rightPanel.Position = UDim2.new(0, 338, 0, 54)
+rightPanel.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
+rightPanel.BorderSizePixel = 0
+rightPanel.Parent = frame
+Instance.new("UICorner", rightPanel).CornerRadius = UDim.new(0, 12)
+
+sectionLabel(rightPanel, "HASIL GACHA", 12, 10)
+
+local clearBtn = Instance.new("TextButton")
+clearBtn.Size = UDim2.new(0, 60, 0, 20)
+clearBtn.Position = UDim2.new(0, 238, 0, 8)
+clearBtn.BackgroundColor3 = Color3.fromRGB(185, 28, 28)
+clearBtn.Text = "Hapus"
+clearBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+clearBtn.TextSize = 11
+clearBtn.Font = Enum.Font.GothamBold
+clearBtn.Parent = rightPanel
+Instance.new("UICorner", clearBtn).CornerRadius = UDim.new(0, 10)
+
+-- Kartu statistik 4 rarity
+local statDefs = {
+    {key="Mitos", name="MITOS", color=Color3.fromRGB(232, 121, 249)},
+    {key="Legendaris", name="LEGENDARIS", color=Color3.fromRGB(251, 191, 36)},
+    {key="Epik", name="EPIK", color=Color3.fromRGB(167, 139, 250)},
+    {key="Langka", name="LANGKA", color=Color3.fromRGB(96, 165, 250)},
+}
+local statVals = {}
+for i, def in ipairs(statDefs) do
+    local card = Instance.new("Frame")
+    card.Size = UDim2.new(0, 66, 0, 46)
+    card.Position = UDim2.new(0, 12 + (i - 1) * 74, 0, 30)
+    card.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+    card.BorderSizePixel = 0
+    card.Parent = rightPanel
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 8)
+    local val = Instance.new("TextLabel")
+    val.Size = UDim2.new(1, 0, 0, 24)
+    val.Position = UDim2.new(0, 0, 0, 3)
+    val.BackgroundTransparency = 1
+    val.Text = "0"
+    val.TextColor3 = def.color
+    val.TextSize = 17
+    val.Font = Enum.Font.GothamBold
+    val.Parent = card
+    local nm = Instance.new("TextLabel")
+    nm.Size = UDim2.new(1, 0, 0, 13)
+    nm.Position = UDim2.new(0, 0, 0, 28)
+    nm.BackgroundTransparency = 1
+    nm.Text = def.name
+    nm.TextColor3 = Color3.fromRGB(148, 163, 184)
+    nm.TextSize = 9
+    nm.Font = Enum.Font.GothamBold
+    nm.Parent = card
+    statVals[def.key] = val
+end
 
 local histTitle = Instance.new("TextLabel")
-histTitle.Size = UDim2.new(1, -24, 0, 20)
-histTitle.Position = UDim2.new(0, 12, 0, 356)
+histTitle.Size = UDim2.new(0, 200, 0, 1)
+histTitle.Position = UDim2.new(0, 12, 0, 78)
 histTitle.BackgroundTransparency = 1
-histTitle.Text = "Hasil Gacha - Semua:"
-histTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
-histTitle.TextSize = 13
-histTitle.Font = Enum.Font.GothamBold
-histTitle.TextXAlignment = Enum.TextXAlignment.Left
-histTitle.Parent = frame
+histTitle.Text = ""
+histTitle.TextSize = 1
+histTitle.Parent = rightPanel
 
 local histBox = Instance.new("TextLabel")
-histBox.Size = UDim2.new(1, -24, 0, 88)
-histBox.Position = UDim2.new(0, 12, 0, 378)
-histBox.BackgroundColor3 = Color3.fromRGB(10, 14, 30)
+histBox.Size = UDim2.new(0, 286, 0, 96)
+histBox.Position = UDim2.new(0, 12, 0, 82)
+histBox.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
 histBox.Text = "Belum ada Mitos/Legendaris di sesi ini."
 histBox.TextColor3 = Color3.fromRGB(255, 255, 255)
 histBox.TextSize = 12
@@ -472,25 +597,27 @@ histBox.Font = Enum.Font.Gotham
 histBox.TextXAlignment = Enum.TextXAlignment.Left
 histBox.TextYAlignment = Enum.TextYAlignment.Top
 histBox.TextWrapped = true
-histBox.Parent = frame
+histBox.Parent = rightPanel
 Instance.new("UICorner", histBox).CornerRadius = UDim.new(0, 8)
 
 local debugLabel = Instance.new("TextLabel")
-debugLabel.Size = UDim2.new(1, -24, 0, 28)
-debugLabel.Position = UDim2.new(0, 12, 0, 470)
+debugLabel.Size = UDim2.new(0, 286, 0, 22)
+debugLabel.Position = UDim2.new(0, 12, 0, 182)
 debugLabel.BackgroundTransparency = 1
 debugLabel.Text = "Debug terakhir: belum ada roll."
-debugLabel.TextColor3 = Color3.fromRGB(180, 180, 200)
+debugLabel.TextColor3 = Color3.fromRGB(148, 163, 184)
 debugLabel.TextSize = 10
 debugLabel.Font = Enum.Font.Gotham
 debugLabel.TextXAlignment = Enum.TextXAlignment.Left
 debugLabel.TextYAlignment = Enum.TextYAlignment.Top
 debugLabel.TextWrapped = true
-debugLabel.Parent = frame
+debugLabel.Parent = rightPanel
+
+sectionLabel(rightPanel, "CATAT MANUAL", 12, 208)
 
 local manualBox = Instance.new("TextBox")
-manualBox.Size = UDim2.new(1, -24, 0, 30)
-manualBox.Position = UDim2.new(0, 12, 0, 502)
+manualBox.Size = UDim2.new(0, 286, 0, 26)
+manualBox.Position = UDim2.new(0, 12, 0, 224)
 manualBox.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 manualBox.PlaceholderText = "Nama hero manual, misal ANTI-MAGIC SWORDSMAN"
 manualBox.Text = ""
@@ -498,52 +625,28 @@ manualBox.TextColor3 = Color3.fromRGB(0, 0, 0)
 manualBox.TextSize = 12
 manualBox.Font = Enum.Font.Gotham
 manualBox.ClearTextOnFocus = false
-manualBox.Parent = frame
+manualBox.Parent = rightPanel
 Instance.new("UICorner", manualBox).CornerRadius = UDim.new(0, 8)
 
-local manualMitosBtn = Instance.new("TextButton")
-manualMitosBtn.Size = UDim2.new(0, 60, 0, 30)
-manualMitosBtn.Position = UDim2.new(0, 12, 0, 538)
-manualMitosBtn.BackgroundColor3 = Color3.fromRGB(180, 60, 220)
-manualMitosBtn.Text = "+ Mitos"
-manualMitosBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-manualMitosBtn.TextSize = 12
-manualMitosBtn.Font = Enum.Font.GothamBold
-manualMitosBtn.Parent = frame
-Instance.new("UICorner", manualMitosBtn).CornerRadius = UDim.new(0, 8)
-
-local manualLegBtn = Instance.new("TextButton")
-manualLegBtn.Size = UDim2.new(0, 60, 0, 30)
-manualLegBtn.Position = UDim2.new(0, 76, 0, 538)
-manualLegBtn.BackgroundColor3 = Color3.fromRGB(245, 197, 24)
-manualLegBtn.Text = "+ Leg."
-manualLegBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
-manualLegBtn.TextSize = 12
-manualLegBtn.Font = Enum.Font.GothamBold
-manualLegBtn.Parent = frame
-Instance.new("UICorner", manualLegBtn).CornerRadius = UDim.new(0, 8)
-
-local manualEpicBtn = Instance.new("TextButton")
-manualEpicBtn.Size = UDim2.new(0, 60, 0, 30)
-manualEpicBtn.Position = UDim2.new(0, 140, 0, 538)
-manualEpicBtn.BackgroundColor3 = Color3.fromRGB(120, 80, 200)
-manualEpicBtn.Text = "+ Epik"
-manualEpicBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-manualEpicBtn.TextSize = 12
-manualEpicBtn.Font = Enum.Font.GothamBold
-manualEpicBtn.Parent = frame
-Instance.new("UICorner", manualEpicBtn).CornerRadius = UDim.new(0, 8)
-
-local manualRareBtn = Instance.new("TextButton")
-manualRareBtn.Size = UDim2.new(0, 60, 0, 30)
-manualRareBtn.Position = UDim2.new(0, 204, 0, 538)
-manualRareBtn.BackgroundColor3 = Color3.fromRGB(60, 120, 200)
-manualRareBtn.Text = "+ Langka"
-manualRareBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-manualRareBtn.TextSize = 12
-manualRareBtn.Font = Enum.Font.GothamBold
-manualRareBtn.Parent = frame
-Instance.new("UICorner", manualRareBtn).CornerRadius = UDim.new(0, 8)
+local manualBtns = {}
+for i, mb in ipairs({
+    {rar="Mitos", text="+ Mitos", color=Color3.fromRGB(168, 85, 247), tc=Color3.fromRGB(255, 255, 255)},
+    {rar="Legendaris", text="+ Leg.", color=Color3.fromRGB(245, 158, 11), tc=Color3.fromRGB(0, 0, 0)},
+    {rar="Epik", text="+ Epik", color=Color3.fromRGB(139, 92, 246), tc=Color3.fromRGB(255, 255, 255)},
+    {rar="Langka", text="+ Langka", color=Color3.fromRGB(59, 130, 246), tc=Color3.fromRGB(255, 255, 255)},
+}) do
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(0, 66, 0, 28)
+    b.Position = UDim2.new(0, 12 + (i - 1) * 74, 0, 256)
+    b.BackgroundColor3 = mb.color
+    b.Text = mb.text
+    b.TextColor3 = mb.tc
+    b.TextSize = 12
+    b.Font = Enum.Font.GothamBold
+    b.Parent = rightPanel
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+    manualBtns[mb.rar] = b
+end
 
 local function bannerName()
     if BannerMode == "limited" then return "LIMITED (Clover)"
@@ -553,7 +656,10 @@ local function bannerName()
 end
 
 local function refreshHistory()
-    histTitle.Text = "Hasil Gacha - Mitos:" .. tostring(MythicCount) .. " Leg:" .. tostring(LegendaryCount) .. " Epik:" .. tostring(EpicCount) .. " Langka:" .. tostring(RareCount)
+    statVals["Mitos"].Text = tostring(MythicCount)
+    statVals["Legendaris"].Text = tostring(LegendaryCount)
+    statVals["Epik"].Text = tostring(EpicCount)
+    statVals["Langka"].Text = tostring(RareCount)
     local lines = {}
     if #HistoryTop == 0 then
         table.insert(lines, "Belum ada Mitos/Legendaris.")
@@ -573,35 +679,37 @@ end
 local function refreshUI()
     for id, b in pairs(bannerBtns) do
         if id == BannerMode then
-            b.BackgroundColor3 = Color3.fromRGB(245, 197, 24)
+            b.BackgroundColor3 = Color3.fromRGB(245, 158, 11)
             b.TextColor3 = Color3.fromRGB(0, 0, 0)
         else
-            b.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+            b.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
             b.TextColor3 = Color3.fromRGB(255, 255, 255)
         end
     end
     for amt, b in pairs(amountBtns) do
         if amt == RollAmount then
-            b.BackgroundColor3 = Color3.fromRGB(245, 197, 24)
+            b.BackgroundColor3 = Color3.fromRGB(245, 158, 11)
             b.TextColor3 = Color3.fromRGB(0, 0, 0)
         else
-            b.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+            b.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
             b.TextColor3 = Color3.fromRGB(255, 255, 255)
         end
     end
     if AutoRoll then
-        toggleBtn.BackgroundColor3 = Color3.fromRGB(34, 139, 34)
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
         knob.Position = UDim2.new(0, 32, 0, 2)
         stateLabel.Text = "Status: ON  •  " .. bannerName() .. "  •  x" .. tostring(RollAmount)
     else
-        toggleBtn.BackgroundColor3 = Color3.fromRGB(80, 80, 90)
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(71, 85, 105)
         knob.Position = UDim2.new(0, 2, 0, 2)
         stateLabel.Text = "Status: OFF  •  " .. bannerName() .. "  •  x" .. tostring(RollAmount)
     end
     if RollRemote then
-        statusLabel.Text = "Roll: ketemu | Roll: " .. tostring(RollCount) .. "x"
+        statusLabel.Text = "● Roll: ketemu • " .. tostring(RollCount) .. "x"
+        statusLabel.BackgroundColor3 = Color3.fromRGB(20, 83, 45)
     else
-        statusLabel.Text = "Roll: TIDAK KETEMU - cek Remotes"
+        statusLabel.Text = "● Roll: TIDAK KETEMU"
+        statusLabel.BackgroundColor3 = Color3.fromRGB(127, 29, 29)
     end
     onceBtn.Text = "Roll Sekali (" .. bannerName() .. " x" .. tostring(RollAmount) .. ")"
     refreshHistory()
@@ -612,7 +720,7 @@ local function setAuto(v)
     if toggleLock then return end
     toggleLock = true
     AutoRoll = v
-    print("[MyHub v0.10] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
+    print("[MyHub v0.11] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
     refreshUI()
     task.delay(0.3, function() toggleLock = false end)
 end
@@ -650,67 +758,58 @@ updateBtn.Activated:Connect(function()
     FeaturedId = ""
     featBox.Text = "AUTO"
     scanFeatured()
-    print("[MyHub v0.10] Update Banner: STANDAR AUTO.")
+    print("[MyHub v0.11] Update Banner: STANDAR AUTO.")
     refreshUI()
 end)
 
 onceBtn.Activated:Connect(function()
     task.spawn(function()
         local ok = doRoll()
-        print("[MyHub v0.10] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
+        print("[MyHub v0.11] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
         refreshUI()
     end)
 end)
 
-manualMitosBtn.Activated:Connect(function()
-    local t = tostring(manualBox.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
-    if t ~= "" then
-        addHistory(t, "Mitos")
-        manualBox.Text = ""
-        refreshUI()
-    end
-end)
+for rar, b in pairs(manualBtns) do
+    b.Activated:Connect(function()
+        local t = tostring(manualBox.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        if t ~= "" then
+            addHistory(t, rar)
+            manualBox.Text = ""
+            refreshUI()
+        end
+    end)
+end
 
-manualLegBtn.Activated:Connect(function()
-    local t = tostring(manualBox.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
-    if t ~= "" then
-        addHistory(t, "Legendaris")
-        manualBox.Text = ""
-        refreshUI()
-    end
-end)
-
-manualEpicBtn.Activated:Connect(function()
-    local t = tostring(manualBox.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
-    if t ~= "" then
-        addHistory(t, "Epik")
-        manualBox.Text = ""
-        refreshUI()
-    end
-end)
-
-manualRareBtn.Activated:Connect(function()
-    local t = tostring(manualBox.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
-    if t ~= "" then
-        addHistory(t, "Langka")
-        manualBox.Text = ""
-        refreshUI()
-    end
+clearBtn.Activated:Connect(function()
+    table.clear(HistoryTop)
+    table.clear(HistoryRest)
+    MythicCount = 0
+    LegendaryCount = 0
+    EpicCount = 0
+    RareCount = 0
+    _G.MyHubMythicCount = 0
+    _G.MyHubLegendCount = 0
+    _G.MyHubEpicCount = 0
+    _G.MyHubRareCount = 0
+    print("[MyHub v0.11] Riwayat gacha dihapus.")
+    refreshUI()
 end)
 
 closeBtn.Activated:Connect(function() frame.Visible = false end)
 floatBtn.Activated:Connect(function() frame.Visible = not frame.Visible end)
 
+-- Drag dari header bar
 local dragging = false
 local dragStart, startPos
-title.InputBegan:Connect(function(input)
+header.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
         dragging = true
         dragStart = input.Position
         startPos = frame.Position
     end
 end)
-title.InputEnded:Connect(function(input)
+header.InputEnded:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
         dragging = false
     end
@@ -725,7 +824,7 @@ end)
 hookRemoteEvents()
 
 task.spawn(function()
-    while task.wait(1) do
+    while task.wait(2) do
         if AutoRoll and not isRolling then
             task.spawn(function()
                 doRoll()
@@ -735,5 +834,5 @@ task.spawn(function()
     end
 end)
 
-print("[MyHub v0.10] UI muncul. Semua hasil gacha ditampilkan.")
+print("[MyHub v0.11] UI muncul. Dashboard landscape, Mitos/Legendaris di-pin di atas.")
 refreshUI()
