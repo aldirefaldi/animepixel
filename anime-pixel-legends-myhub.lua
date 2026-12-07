@@ -1,4 +1,13 @@
--- Anime Pixel Legends - My Hub v0.24 NO KEY - DASHBOARD LANDSCAPE
+-- Anime Pixel Legends - My Hub v0.25 NO KEY - DASHBOARD LANDSCAPE
+-- Baru di v0.25 (permintaan user 8 Des 06:48): BULK CREST x100/x500/x1000.
+-- Tiruan gamepass 'Gulungan Lambang Instan': roll Crest berkali-kali
+-- otomatis biar cepat dapat Mythic. BUKAN instan server - hub tetap
+-- manggil Crest roll satu-satu, cuma cepat (0,5 dtk) + berhenti sendiri
+-- kalau token habis / server menolak 3x berturut-turut. Tombol STOP buat
+-- batalin. Deteksi 'Mythic?' masih tebakan dari teks return - kirim
+-- Debug label hasil Crest roll biar deteksinya akurat + bisa auto-stop.
+-- PERBAIKAN BUG v0.24: fullRes/respInfo dipindah ke sebelum Crest -
+-- sebelumnya Crest Roll error diam-diam (fullRes global nil).
 -- Baru di v0.24 (log spy user 7 Des 17:22): AUTO CONTINUE Boss Rush.
 -- Rush:InvokeServer("continue") - tombol Lanjut setelah bos mati.
 -- Siklus Boss Rush sekarang: start("bijuu") -> lawan -> bos mati ->
@@ -150,7 +159,7 @@
 --   execute ulang. Buat catat Asta yang tadi kelewat.
 -- Tanpa loadstring luar. Copy semua file ini -> paste di Delta -> Execute.
 
-print("[MyHub v0.24] Script mulai di-execute...")
+print("[MyHub v0.25] Script mulai di-execute...")
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -165,7 +174,7 @@ local okFind, rf = pcall(function()
 end)
 if okFind then remotesFolder = rf end
 if remotesFolder then RollRemote = remotesFolder:FindFirstChild("Roll") end
-print("[MyHub v0.24] Roll remote ketemu:", RollRemote ~= nil)
+print("[MyHub v0.25] Roll remote ketemu:", RollRemote ~= nil)
 
 local BannerMode = "limited"
 local FeaturedId = "tempest"
@@ -232,7 +241,7 @@ local function addHistory(name, rarity)
     local nm = tostring(name or "")
     local low = nm:lower()
     if #nm > 35 or low:find("just picked") or low:find("check it") or low:find("before you summon") or low:find("was just") or low:find("new mythic") then
-        print("[MyHub v0.24] Nama ditolak (kalimat pengumuman, bukan hero):", nm)
+        print("[MyHub v0.25] Nama ditolak (kalimat pengumuman, bukan hero):", nm)
         return false
     end
     if rarity == "Mitos" then MythicCount = MythicCount + 1
@@ -250,7 +259,7 @@ local function addHistory(name, rarity)
         table.insert(HistoryRest, 1, rarity .. " - " .. tostring(name or "???"))
         if #HistoryRest > 6 then table.remove(HistoryRest) end
     end
-    print("[MyHub v0.24] DAPAT " .. rarity .. ": " .. tostring(name))
+    print("[MyHub v0.25] DAPAT " .. rarity .. ": " .. tostring(name))
     return true
 end
 
@@ -335,7 +344,7 @@ local function doRoll()
         local okJ, js = pcall(function() return HttpService:JSONEncode(res) end)
         local raw = okJ and js or tostring(res)
         LastDebug = "Roll #" .. tostring(RollCount) .. ": " .. string.sub(raw, 1, 120)
-        print("[MyHub v0.24] Roll return raw:", raw)
+        print("[MyHub v0.25] Roll return raw:", raw)
         local visited = {}
         local added = 0
         if type(res) == "table" then
@@ -345,17 +354,17 @@ local function doRoll()
             if r then addHistory(res, r) added = 1 end
         end
         if added == 0 then
-            print("[MyHub v0.24] Tidak ada hasil terbaca di return ini. Cek Debug di hub.")
+            print("[MyHub v0.25] Tidak ada hasil terbaca di return ini. Cek Debug di hub.")
         end
     else
         LastDebug = "Roll gagal: " .. tostring(res)
-        print("[MyHub v0.24] Roll gagal:", tostring(res))
+        print("[MyHub v0.25] Roll gagal:", tostring(res))
     end
     return ok
 end
 
 local function scanFeatured()
-    print("[MyHub v0.24] Scan featured standar...")
+    print("[MyHub v0.25] Scan featured standar...")
     pcall(function()
         local found = 0
         for _, v in pairs(ReplicatedStorage:GetDescendants()) do
@@ -369,7 +378,7 @@ local function scanFeatured()
             end
         end
     end)
-    print("[MyHub v0.24] Scan selesai.")
+    print("[MyHub v0.25] Scan selesai.")
 end
 
 -- ===== UI NATIVE v0.11: DASHBOARD LANDSCAPE =====
@@ -385,15 +394,15 @@ local function getGuiParent()
 end
 
 local parent = getGuiParent()
-for _, n in ipairs({"MyHubV05", "MyHubV04", "MyHubV06", "MyHubV07", "MyHubV08", "MyHubV09", "MyHubV10", "MyHubV11", "MyHubV12", "MyHubV13", "MyHubV14", "MyHubV15", "MyHubV16", "MyHubV17", "MyHubV18", "MyHubV19", "MyHubV20", "MyHubV21", "MyHubV22", "MyHubV23"}) do
+for _, n in ipairs({"MyHubV05", "MyHubV04", "MyHubV06", "MyHubV07", "MyHubV08", "MyHubV09", "MyHubV10", "MyHubV11", "MyHubV12", "MyHubV13", "MyHubV14", "MyHubV15", "MyHubV16", "MyHubV17", "MyHubV18", "MyHubV19", "MyHubV20", "MyHubV21", "MyHubV22", "MyHubV23", "MyHubV24"}) do
     local o = parent:FindFirstChild(n)
     if o then o:Destroy() end
 end
-local old = parent:FindFirstChild("MyHubV24")
+local old = parent:FindFirstChild("MyHubV25")
 if old then old:Destroy() end
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "MyHubV24"
+gui.Name = "MyHubV25"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -451,7 +460,7 @@ local verBadge = Instance.new("TextLabel")
 verBadge.Size = UDim2.new(0, 92, 0, 22)
 verBadge.Position = UDim2.new(0, 330, 0, 12)
 verBadge.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
-verBadge.Text = "v0.24 • NO KEY"
+verBadge.Text = "v0.25 • NO KEY"
 verBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
 verBadge.TextSize = 11
 verBadge.Font = Enum.Font.GothamBold
@@ -699,7 +708,7 @@ histTitle.TextSize = 1
 histTitle.Parent = rightPanel
 
 local histBox = Instance.new("TextLabel")
-histBox.Size = UDim2.new(0, 286, 0, 136)
+histBox.Size = UDim2.new(0, 286, 0, 104)
 histBox.Position = UDim2.new(0, 12, 0, 82)
 histBox.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
 histBox.Text = "Belum ada Mitos/Legendaris di sesi ini."
@@ -714,7 +723,7 @@ Instance.new("UICorner", histBox).CornerRadius = UDim.new(0, 8)
 
 local debugLabel = Instance.new("TextLabel")
 debugLabel.Size = UDim2.new(0, 286, 0, 20)
-debugLabel.Position = UDim2.new(0, 12, 0, 222)
+debugLabel.Position = UDim2.new(0, 12, 0, 190)
 debugLabel.BackgroundTransparency = 1
 debugLabel.Text = "Debug terakhir: belum ada roll."
 debugLabel.TextColor3 = Color3.fromRGB(148, 163, 184)
@@ -725,14 +734,46 @@ debugLabel.TextYAlignment = Enum.TextYAlignment.Top
 debugLabel.TextWrapped = true
 debugLabel.Parent = rightPanel
 
+-- Jawaban lengkap server (tanpa potong) untuk Console, supaya pesan
+-- (Dipindah ke sini di v0.25: di v0.24 blok ini ada SETELAH Crest,
+-- sehingga doCrestRoll manggil fullRes global yang nil -> error.)
+-- penolakan seperti {"ok":false,"msg":"..."} kelihatan utuh.
+local function fullRes(res)
+    if type(res) == "table" then
+        local okJ, js = pcall(function() return HttpService:JSONEncode(res) end)
+        return okJ and js or "{...}"
+    end
+    return tostring(res)
+end
+
+-- Baca jawaban server: ok==false = ditolak server (bukan error Lua).
+-- Balikin (berhasil?, pesan).
+local function respInfo(res)
+    if type(res) == "table" then
+        if res.ok == false then
+            return false, (type(res.msg) == "string" and res.msg or "")
+        end
+        return true, ""
+    end
+    if res == false then return false, "" end
+    return true, ""
+end
+
 -- CREST (Lambang) - dari log spy user: Crest:InvokeServer("roll", heroId)
 local crestRemote = remotesFolder and remotesFolder:FindFirstChild("Crest") or nil
 local CrestAuto = false
-print("[MyHub v0.24] Crest remote ketemu:", crestRemote ~= nil)
+-- State Bulk Crest (v0.25) - dideklarasi di sini supaya handler Auto di
+-- bawah bisa melihatnya (local harus dideklarasi SEBELUM closure).
+local CrestBulkRunning = false
+local CrestBulkTotal = 0
+local CrestBulkDone = 0
+local CrestBulkMythic = 0
+local CrestBulkToken = 0
+print("[MyHub v0.25] Crest remote ketemu:", crestRemote ~= nil)
 
 local crestLabel = Instance.new("TextLabel")
 crestLabel.Size = UDim2.new(0, 286, 0, 14)
-crestLabel.Position = UDim2.new(0, 12, 0, 246)
+crestLabel.Position = UDim2.new(0, 12, 0, 214)
 crestLabel.BackgroundTransparency = 1
 crestLabel.Text = "CREST (Lambang)  •  hero:"
 crestLabel.TextColor3 = Color3.fromRGB(148, 163, 184)
@@ -743,7 +784,7 @@ crestLabel.Parent = rightPanel
 
 local crestBox = Instance.new("TextBox")
 crestBox.Size = UDim2.new(0, 110, 0, 28)
-crestBox.Position = UDim2.new(0, 12, 0, 262)
+crestBox.Position = UDim2.new(0, 12, 0, 230)
 crestBox.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
 crestBox.Text = "antimagic"
 crestBox.PlaceholderText = "hero id"
@@ -756,7 +797,7 @@ Instance.new("UICorner", crestBox).CornerRadius = UDim.new(0, 8)
 
 local crestRollBtn = Instance.new("TextButton")
 crestRollBtn.Size = UDim2.new(0, 80, 0, 28)
-crestRollBtn.Position = UDim2.new(0, 130, 0, 262)
+crestRollBtn.Position = UDim2.new(0, 130, 0, 230)
 crestRollBtn.BackgroundColor3 = Color3.fromRGB(245, 158, 11)
 crestRollBtn.Text = "Roll"
 crestRollBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
@@ -767,7 +808,7 @@ Instance.new("UICorner", crestRollBtn).CornerRadius = UDim.new(0, 8)
 
 local crestAutoBtn = Instance.new("TextButton")
 crestAutoBtn.Size = UDim2.new(0, 76, 0, 28)
-crestAutoBtn.Position = UDim2.new(0, 218, 0, 262)
+crestAutoBtn.Position = UDim2.new(0, 218, 0, 230)
 crestAutoBtn.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
 crestAutoBtn.Text = "Auto: OFF"
 crestAutoBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -778,21 +819,130 @@ Instance.new("UICorner", crestAutoBtn).CornerRadius = UDim.new(0, 8)
 
 local function doCrestRoll()
     if not crestRemote then
-        print("[MyHub v0.24] Crest remote tidak ketemu.")
+        print("[MyHub v0.25] Crest remote tidak ketemu.")
         return
     end
     local hero = crestBox.Text ~= "" and string.lower(crestBox.Text) or "antimagic"
     local ok, res = pcall(function() return crestRemote:InvokeServer("roll", hero) end)
-    print("[MyHub v0.24] Crest roll (" .. hero .. ") ->", fullRes(res))
+    print("[MyHub v0.25] Crest roll (" .. hero .. ") ->", fullRes(res))
     debugLabel.Text = "Crest (" .. hero .. "): " .. string.sub(fullRes(res), 1, 120)
 end
 crestRollBtn.Activated:Connect(function() doCrestRoll() end)
 crestAutoBtn.Activated:Connect(function()
     CrestAuto = not CrestAuto
+    if CrestAuto and CrestBulkRunning then
+        CrestBulkRunning = false
+        CrestBulkToken = CrestBulkToken + 1
+        print("[MyHub v0.25] Bulk Crest dihentikan (Auto Crest dinyalakan).")
+    end
     crestAutoBtn.Text = CrestAuto and "Auto: ON" or "Auto: OFF"
     crestAutoBtn.BackgroundColor3 = CrestAuto and Color3.fromRGB(22, 163, 74) or Color3.fromRGB(51, 65, 85)
-    print("[MyHub v0.24] Auto Crest:", CrestAuto)
+    print("[MyHub v0.25] Auto Crest:", CrestAuto)
 end)
+
+-- BULK CREST (v0.25): tiruan gamepass 'Gulungan Lambang Instan'.
+local function makeBulkBtn(text, x, w, color)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(0, w, 0, 28)
+    b.Position = UDim2.new(0, x, 0, 262)
+    b.BackgroundColor3 = color
+    b.Text = text
+    b.TextColor3 = Color3.fromRGB(255, 255, 255)
+    b.TextSize = 11
+    b.Font = Enum.Font.GothamBold
+    b.Parent = rightPanel
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+    return b
+end
+local bulkBtns = {}
+bulkBtns.b100 = makeBulkBtn("x100", 12, 62, Color3.fromRGB(124, 58, 237))
+bulkBtns.b500 = makeBulkBtn("x500", 80, 62, Color3.fromRGB(124, 58, 237))
+bulkBtns.b1000 = makeBulkBtn("x1000", 148, 70, Color3.fromRGB(124, 58, 237))
+bulkBtns.stop = makeBulkBtn("STOP", 224, 70, Color3.fromRGB(51, 65, 85))
+
+local function refreshCrestBulkUI()
+    bulkBtns.stop.BackgroundColor3 = CrestBulkRunning and Color3.fromRGB(220, 38, 38) or Color3.fromRGB(51, 65, 85)
+end
+
+local function stopCrestBulk(reason)
+    if not CrestBulkRunning then return end
+    CrestBulkRunning = false
+    CrestBulkToken = CrestBulkToken + 1
+    refreshCrestBulkUI()
+    print("[MyHub v0.25] Bulk Crest berhenti (" .. (reason or "manual") .. "): " .. CrestBulkDone .. "/" .. CrestBulkTotal)
+end
+
+local function startCrestBulk(n)
+    if CrestBulkRunning then
+        print("[MyHub v0.25] Bulk Crest sudah jalan, STOP dulu.")
+        return
+    end
+    if not crestRemote then
+        print("[MyHub v0.25] Crest remote tidak ketemu.")
+        return
+    end
+    if CrestAuto then
+        CrestAuto = false
+        crestAutoBtn.Text = "Auto: OFF"
+        crestAutoBtn.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
+    end
+    CrestBulkRunning = true
+    CrestBulkTotal = n
+    CrestBulkDone = 0
+    CrestBulkMythic = 0
+    CrestBulkToken = CrestBulkToken + 1
+    local myToken = CrestBulkToken
+    refreshCrestBulkUI()
+    print("[MyHub v0.25] Bulk Crest mulai: " .. n .. "x")
+    task.spawn(function()
+        local fails = 0
+        local hero = crestBox.Text ~= "" and string.lower(crestBox.Text) or "antimagic"
+        while CrestBulkRunning and myToken == CrestBulkToken and CrestBulkDone < CrestBulkTotal do
+            local ok, res = pcall(function() return crestRemote:InvokeServer("roll", hero) end)
+            if ok then
+                local sOk, _m = respInfo(res)
+                if sOk then
+                    fails = 0
+                    CrestBulkDone = CrestBulkDone + 1
+                    local low = string.lower(fullRes(res))
+                    if string.find(low, "mythic", 1, true) then
+                        CrestBulkMythic = CrestBulkMythic + 1
+                        print("[MyHub v0.25] Crest bulk: ada 'mythic' di roll ke-" .. CrestBulkDone .. ": " .. fullRes(res))
+                    end
+                    debugLabel.Text = "Bulk Crest: " .. CrestBulkDone .. "/" .. CrestBulkTotal .. " - Mythic? " .. CrestBulkMythic
+                    task.wait(0.5)
+                else
+                    fails = fails + 1
+                    print("[MyHub v0.25] Crest bulk ditolak server (" .. fails .. "x): " .. fullRes(res))
+                    if fails >= 3 then
+                        debugLabel.Text = "Bulk Crest STOP: server menolak 3x (" .. CrestBulkDone .. "/" .. CrestBulkTotal .. ")."
+                        break
+                    end
+                    task.wait(2)
+                end
+            else
+                fails = fails + 1
+                print("[MyHub v0.25] Crest bulk gagal panggil (" .. fails .. "x): " .. tostring(res))
+                if fails >= 3 then
+                    debugLabel.Text = "Bulk Crest STOP: gagal 3x (" .. CrestBulkDone .. "/" .. CrestBulkTotal .. ")."
+                    break
+                end
+                task.wait(2)
+            end
+        end
+        CrestBulkRunning = false
+        refreshCrestBulkUI()
+        if CrestBulkDone >= CrestBulkTotal then
+            debugLabel.Text = "Bulk Crest selesai: " .. CrestBulkDone .. "/" .. CrestBulkTotal .. " - Mythic? " .. CrestBulkMythic
+        end
+        print("[MyHub v0.25] Bulk Crest selesai: " .. CrestBulkDone .. "/" .. CrestBulkTotal .. " - Mythic? " .. CrestBulkMythic)
+    end)
+end
+
+bulkBtns.b100.Activated:Connect(function() startCrestBulk(100) end)
+bulkBtns.b500.Activated:Connect(function() startCrestBulk(500) end)
+bulkBtns.b1000.Activated:Connect(function() startCrestBulk(1000) end)
+bulkBtns.stop.Activated:Connect(function() stopCrestBulk("manual") end)
 
 
 -- Navbar AUTO FARM di ATAS (dulu panel bawah): pill toggle horizontal.
@@ -866,7 +1016,7 @@ local FarmNames = { story = "Story", raid = "Raid", boss = "Boss Rush", dungeon 
 -- benar-benar jalan di belakang Story atau ditolak server.
 local FarmStatus = { story = "belum jalan", raid = "belum jalan", boss = "belum jalan", dungeon = "belum jalan" }
 local FarmTestResult = ""
-print("[MyHub v0.24] Farm remote ketemu - Story:", FarmRemotes.story ~= nil, "Raid:", FarmRemotes.raid ~= nil, "Boss Rush:", FarmRemotes.boss ~= nil, "Speed:", speedRemote ~= nil)
+print("[MyHub v0.25] Farm remote ketemu - Story:", FarmRemotes.story ~= nil, "Raid:", FarmRemotes.raid ~= nil, "Boss Rush:", FarmRemotes.boss ~= nil, "Speed:", speedRemote ~= nil)
 
 local farmPills = {}
 for i, mode in ipairs({"story", "raid", "boss", "dungeon"}) do
@@ -895,28 +1045,6 @@ farmStatusLabel.Font = Enum.Font.Gotham
 farmStatusLabel.TextXAlignment = Enum.TextXAlignment.Left
 farmStatusLabel.Parent = farmNav
 
--- Jawaban lengkap server (tanpa potong) untuk Console, supaya pesan
--- penolakan seperti {"ok":false,"msg":"..."} kelihatan utuh.
-local function fullRes(res)
-    if type(res) == "table" then
-        local okJ, js = pcall(function() return HttpService:JSONEncode(res) end)
-        return okJ and js or "{...}"
-    end
-    return tostring(res)
-end
-
--- Baca jawaban server: ok==false = ditolak server (bukan error Lua).
--- Balikin (berhasil?, pesan).
-local function respInfo(res)
-    if type(res) == "table" then
-        if res.ok == false then
-            return false, (type(res.msg) == "string" and res.msg or "")
-        end
-        return true, ""
-    end
-    if res == false then return false, "" end
-    return true, ""
-end
 
 local function refreshFarmUI()
     for mode, pill in pairs(farmPills) do
@@ -956,13 +1084,13 @@ local function runFarmMode(mode)
         local r = FarmRemotes.story
         if r then
             local ok1, res1 = pcall(function() return r:InvokeServer("start", 1, 1) end)
-            print("[MyHub v0.24] Story start ->", fullRes(res1))
+            print("[MyHub v0.25] Story start ->", fullRes(res1))
             local sOk, sMsg = true, ""
             if ok1 then sOk, sMsg = respInfo(res1) else sOk, sMsg = false, tostring(res1) end
             FarmStatus.story = sOk and "OK" or ("GAGAL: " .. sMsg)
             if speedRemote then pcall(function() speedRemote:InvokeServer("wr", "ch1_1") end) end
         end
-        print("[MyHub v0.24] Auto Story:", FarmStatus.story)
+        print("[MyHub v0.25] Auto Story:", FarmStatus.story)
     elseif mode == "raid" then
         local r = FarmRemotes.raid
         if r then
@@ -971,19 +1099,19 @@ local function runFarmMode(mode)
                 -- Raid masih jalan: jangan diapa-apain (back di sini bisa
                 -- memotong raid yang belum selesai).
                 FarmStatus.raid = "jalan " .. math.floor(now - RaidStartedAt) .. " dtk"
-                print("[MyHub v0.24] Raid masih jalan (" .. math.floor(now - RaidStartedAt) .. " dtk), tunggu.")
+                print("[MyHub v0.25] Raid masih jalan (" .. math.floor(now - RaidStartedAt) .. " dtk), tunggu.")
             else
                 if RaidState == "running" then
                     -- Raid diduga selesai (layar hasil): kembali dulu.
                     pcall(function() r:InvokeServer("back") end)
-                    print("[MyHub v0.24] Raid selesai, back dulu.")
+                    print("[MyHub v0.25] Raid selesai, back dulu.")
                     task.wait(1)
                 end
                 local ok1, res1 = pcall(function() return r:InvokeServer("create", 1, "raid_gun") end)
-                print("[MyHub v0.24] Raid create ->", fullRes(res1))
+                print("[MyHub v0.25] Raid create ->", fullRes(res1))
                 task.wait(1)
                 local ok2, res2 = pcall(function() return r:InvokeServer("start") end)
-                print("[MyHub v0.24] Raid start ->", fullRes(res2))
+                print("[MyHub v0.25] Raid start ->", fullRes(res2))
                 local cOk, cMsg = true, ""
                 if ok1 then cOk, cMsg = respInfo(res1) else cOk, cMsg = false, tostring(res1) end
                 local sOk, sMsg = true, ""
@@ -1001,7 +1129,7 @@ local function runFarmMode(mode)
                 end
             end
         end
-        print("[MyHub v0.24] Auto Raid:", FarmStatus.raid)
+        print("[MyHub v0.25] Auto Raid:", FarmStatus.raid)
     elseif mode == "boss" then
         local r = FarmRemotes.boss
         if r then
@@ -1010,16 +1138,16 @@ local function runFarmMode(mode)
                 -- Bos masih dilawan: jangan diapa-apain (continue di sini
                 -- bisa melewatkan bos yang belum mati).
                 FarmStatus.boss = "lawan bijuu " .. math.floor(now - BossStartedAt) .. " dtk"
-                print("[MyHub v0.24] Boss Rush masih jalan (" .. math.floor(now - BossStartedAt) .. " dtk), tunggu.")
+                print("[MyHub v0.25] Boss Rush masih jalan (" .. math.floor(now - BossStartedAt) .. " dtk), tunggu.")
             else
                 if BossState == "fighting" then
                     -- Bos diduga mati (layar menang): lanjut ke bos berikut.
                     local okC, resC = pcall(function() return r:InvokeServer("continue") end)
-                    print("[MyHub v0.24] Boss Rush continue ->", fullRes(resC))
+                    print("[MyHub v0.25] Boss Rush continue ->", fullRes(resC))
                     task.wait(1)
                 end
                 local ok1, res1 = pcall(function() return r:InvokeServer("start", "bijuu") end)
-                print("[MyHub v0.24] Boss Rush start (bijuu) ->", fullRes(res1))
+                print("[MyHub v0.25] Boss Rush start (bijuu) ->", fullRes(res1))
                 local sOk, sMsg = true, ""
                 if ok1 then sOk, sMsg = respInfo(res1) else sOk, sMsg = false, tostring(res1) end
                 if sOk then
@@ -1032,7 +1160,7 @@ local function runFarmMode(mode)
                 end
             end
         end
-        print("[MyHub v0.24] Auto Boss Rush:", FarmStatus.boss)
+        print("[MyHub v0.25] Auto Boss Rush:", FarmStatus.boss)
     end
     refreshFarmUI()
 end
@@ -1041,27 +1169,27 @@ end
 local function stopFarmMode(mode)
     if mode == "story" and FarmRemotes.story then
         pcall(function() FarmRemotes.story:InvokeServer("leave") end)
-        print("[MyHub v0.24] Auto Story: leave.")
+        print("[MyHub v0.25] Auto Story: leave.")
     elseif mode == "raid" and FarmRemotes.raid then
         pcall(function() FarmRemotes.raid:InvokeServer("leave") end)
         pcall(function() FarmRemotes.raid:InvokeServer("back") end)
         RaidState = "idle"
-        print("[MyHub v0.24] Auto Raid: leave + back.")
+        print("[MyHub v0.25] Auto Raid: leave + back.")
     elseif mode == "boss" then
         BossState = "idle"
-        print("[MyHub v0.24] Auto Boss Rush: dimatikan (tidak ada aksi keluar Rush yang di-spy).")
+        print("[MyHub v0.25] Auto Boss Rush: dimatikan (tidak ada aksi keluar Rush yang di-spy).")
     end
 end
 
 local function setFarm(mode, v)
     if v and not FarmRemotes[mode] then
-        print("[MyHub v0.24] Auto " .. FarmNames[mode] .. ": remote belum di-spy. Kirim log SimpleSpy dulu, nanti aku aktifin.")
+        print("[MyHub v0.25] Auto " .. FarmNames[mode] .. ": remote belum di-spy. Kirim log SimpleSpy dulu, nanti aku aktifin.")
         refreshFarmUI()
         return
     end
     local wasOn = FarmOn[mode]
     FarmOn[mode] = v
-    print("[MyHub v0.24] Auto " .. FarmNames[mode] .. ":", v)
+    print("[MyHub v0.25] Auto " .. FarmNames[mode] .. ":", v)
     if mode == "raid" then RaidState = "idle" end
     if mode == "boss" then BossState = "idle" end
     if v then
@@ -1094,21 +1222,21 @@ testBtn.Activated:Connect(function()
         local raidTxt, storyTxt = "?", "?"
         if FarmRemotes.raid then
             local ok1, res1 = pcall(function() return FarmRemotes.raid:InvokeServer("create", 1, "raid_gun") end)
-            print("[MyHub v0.24] TES Raid buat ->", fullRes(res1))
+            print("[MyHub v0.25] TES Raid buat ->", fullRes(res1))
             task.wait(1)
             local ok2, res2 = pcall(function() return FarmRemotes.raid:InvokeServer("start") end)
-            print("[MyHub v0.24] TES Raid mulai ->", fullRes(res2))
+            print("[MyHub v0.25] TES Raid mulai ->", fullRes(res2))
             local sOk, sMsg = true, ""
             if ok2 then sOk, sMsg = respInfo(res2) else sOk, sMsg = false, tostring(res2) end
             raidTxt = sOk and "OK" or ("GAGAL: " .. sMsg)
             task.wait(3)
             local ok3, res3 = pcall(function() return FarmRemotes.raid:InvokeServer("back") end)
-            print("[MyHub v0.24] TES Raid back ->", fullRes(res3))
+            print("[MyHub v0.25] TES Raid back ->", fullRes(res3))
             task.wait(1)
         end
         if FarmRemotes.story then
             local ok4, res4 = pcall(function() return FarmRemotes.story:InvokeServer("start", 1, 1) end)
-            print("[MyHub v0.24] TES Story mulai ->", fullRes(res4))
+            print("[MyHub v0.25] TES Story mulai ->", fullRes(res4))
             local sOk, sMsg = true, ""
             if ok4 then sOk, sMsg = respInfo(res4) else sOk, sMsg = false, tostring(res4) end
             storyTxt = sOk and "OK" or ("GAGAL: " .. sMsg)
@@ -1116,7 +1244,7 @@ testBtn.Activated:Connect(function()
         end
         FarmTestResult = "TES BARENG: Story " .. storyTxt .. " • Raid " .. raidTxt
         refreshFarmUI()
-        print("[MyHub v0.24] TES BARENG:", FarmTestResult)
+        print("[MyHub v0.25] TES BARENG:", FarmTestResult)
         testRunning = false
     end)
 end)
@@ -1130,7 +1258,7 @@ local BattleAuto = false
 local BattleSpeed = 1
 local BattleHold = false
 local BattleRaidAuto = false
-print("[MyHub v0.24] Setting remote ketemu:", settingRemote ~= nil)
+print("[MyHub v0.25] Setting remote ketemu:", settingRemote ~= nil)
 
 local battlePills = {}
 for i, id in ipairs({"auto", "s1", "s2", "s3", "hold", "raidauto"}) do
@@ -1170,25 +1298,25 @@ end
 local function setBattleAuto(v)
     BattleAuto = v
     if settingRemote then pcall(function() settingRemote:FireServer("auto", v) end) end
-    print("[MyHub v0.24] Auto Battle:", v)
+    print("[MyHub v0.25] Auto Battle:", v)
     refreshBattleUI()
 end
 local function setBattleSpeed(n)
     BattleSpeed = n
     if settingRemote then pcall(function() settingRemote:FireServer("speed", n) end) end
-    print("[MyHub v0.24] Speed:", n .. "x")
+    print("[MyHub v0.25] Speed:", n .. "x")
     refreshBattleUI()
 end
 local function setBattleHold(v)
     BattleHold = v
     if settingRemote then pcall(function() settingRemote:FireServer("hold", v) end) end
-    print("[MyHub v0.24] Hold:", v)
+    print("[MyHub v0.25] Hold:", v)
     refreshBattleUI()
 end
 local function setBattleRaidAuto(v)
     BattleRaidAuto = v
     if settingRemote then pcall(function() settingRemote:FireServer("raidAuto", v) end) end
-    print("[MyHub v0.24] Raid Auto (game):", v)
+    print("[MyHub v0.25] Raid Auto (game):", v)
     refreshBattleUI()
 end
 
@@ -1271,7 +1399,7 @@ local function setAuto(v)
     if toggleLock then return end
     toggleLock = true
     AutoRoll = v
-    print("[MyHub v0.24] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
+    print("[MyHub v0.25] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
     refreshUI()
     task.delay(0.3, function() toggleLock = false end)
 end
@@ -1309,14 +1437,14 @@ updateBtn.Activated:Connect(function()
     FeaturedId = ""
     featBox.Text = "AUTO"
     scanFeatured()
-    print("[MyHub v0.24] Update Banner: STANDAR AUTO.")
+    print("[MyHub v0.25] Update Banner: STANDAR AUTO.")
     refreshUI()
 end)
 
 onceBtn.Activated:Connect(function()
     task.spawn(function()
         local ok = doRoll()
-        print("[MyHub v0.24] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
+        print("[MyHub v0.25] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
         refreshUI()
     end)
 end)
@@ -1332,7 +1460,7 @@ clearBtn.Activated:Connect(function()
     _G.MyHubLegendCountV14 = 0
     _G.MyHubEpicCountV14 = 0
     _G.MyHubRareCountV14 = 0
-    print("[MyHub v0.24] Riwayat gacha dihapus.")
+    print("[MyHub v0.25] Riwayat gacha dihapus.")
     refreshUI()
 end)
 
@@ -1454,7 +1582,7 @@ task.spawn(function()
                 rotateUntil = now + RotateDur[rotateCurrent]
                 -- mulai giliran baru ~5 dtk lagi (kasih waktu leave/back sampai)
                 FarmLastRun[rotateCurrent] = now - FarmInterval[rotateCurrent] + 5
-                print("[MyHub v0.24] Gantian: sekarang " .. FarmNames[rotateCurrent] .. " selama " .. RotateDur[rotateCurrent] .. " dtk.")
+                print("[MyHub v0.25] Gantian: sekarang " .. FarmNames[rotateCurrent] .. " selama " .. RotateDur[rotateCurrent] .. " dtk.")
             end
             local m = rotateCurrent
             if FarmRemotes[m] and (now - (FarmLastRun[m] or 0) >= FarmInterval[m]) then
@@ -1474,7 +1602,7 @@ task.spawn(function()
     end
 end)
 
-print("[MyHub v0.24] UI muncul. Dashboard landscape, Mitos/Legendaris di-pin di atas.")
+print("[MyHub v0.25] UI muncul. Dashboard landscape, Mitos/Legendaris di-pin di atas.")
 refreshUI()
 refreshFarmUI()
 refreshBattleUI()
