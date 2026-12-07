@@ -1,4 +1,14 @@
--- Anime Pixel Legends - My Hub v0.11 NO KEY - DASHBOARD LANDSCAPE
+-- Anime Pixel Legends - My Hub v0.12 NO KEY - DASHBOARD LANDSCAPE
+-- Baru di v0.12 (laporan user 7 Des 12:47, dari Debug di screenshot):
+-- Return Roll ternyata {ok=true, results={{stars=0, key="sand", evo=false,
+-- refund=20, new=false}, ...}} - nama hero ada di field "key", BUKAN
+-- "Name", dan "stars" di sini 0 untuk hero biasa. Parser v0.11 tidak
+-- kenal field "key" dan tidak tahu rarity dari stars=0, jadi hasil roll
+-- tidak masuk daftar sama sekali. v0.12: baca "key" sebagai nama hero,
+-- petakan stars 0->Langka, 1->Epik, 2->Legendaris, 3->Mitos (asumsi
+-- stars = tier 0-index; kalau pull Epik nanti stars-nya 1, asumsi benar.
+-- Kalau Epik pun stars-nya 0, rarity harus dicari dari data hero game).
+-- Nama key huruf kecil ditampilkan huruf besar (sand -> SAND).
 -- Baru di v0.11 (laporan user 7 Des 12:31):
 -- 1. UI dirombak jadi dashboard landscape 660x360 ala admin: header bar +
 --    2 panel (kiri kontrol, kanan hasil), kartu statistik 4 rarity,
@@ -36,7 +46,7 @@
 --   execute ulang. Buat catat Asta yang tadi kelewat.
 -- Tanpa loadstring luar. Copy semua file ini -> paste di Delta -> Execute.
 
-print("[MyHub v0.11] Script mulai di-execute...")
+print("[MyHub v0.12] Script mulai di-execute...")
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -51,7 +61,7 @@ local okFind, rf = pcall(function()
 end)
 if okFind then remotesFolder = rf end
 if remotesFolder then RollRemote = remotesFolder:FindFirstChild("Roll") end
-print("[MyHub v0.11] Roll remote ketemu:", RollRemote ~= nil)
+print("[MyHub v0.12] Roll remote ketemu:", RollRemote ~= nil)
 
 local BannerMode = "limited"
 local FeaturedId = "tempest"
@@ -115,10 +125,14 @@ end
 local function addHistory(name, rarity)
     if rarity == nil then return false end
     -- Tolak nama kalimat pengumuman, misal "A new Mythic was just picked..."
+    -- Key hero dari game huruf kecil ("sand") -> tampilkan huruf besar ("SAND")
+    if type(name) == "string" and name ~= "" and name == string.lower(name) then
+        name = string.upper(name)
+    end
     local nm = tostring(name or "")
     local low = nm:lower()
     if #nm > 35 or low:find("just picked") or low:find("check it") or low:find("before you summon") or low:find("was just") or low:find("new mythic") then
-        print("[MyHub v0.11] Nama ditolak (kalimat pengumuman, bukan hero):", nm)
+        print("[MyHub v0.12] Nama ditolak (kalimat pengumuman, bukan hero):", nm)
         return false
     end
     if rarity == "Mitos" then MythicCount = MythicCount + 1
@@ -136,24 +150,33 @@ local function addHistory(name, rarity)
         table.insert(HistoryRest, 1, rarity .. " - " .. tostring(name or "???"))
         if #HistoryRest > 6 then table.remove(HistoryRest) end
     end
-    print("[MyHub v0.11] DAPAT " .. rarity .. ": " .. tostring(name))
+    print("[MyHub v0.12] DAPAT " .. rarity .. ": " .. tostring(name))
     return true
 end
 
 -- Scan satu tabel hero, return name, rarity
 local function parseSingle(t)
     if type(t) ~= "table" then return nil, nil end
-    local name = getField(t, "Name", "name", "Character", "character", "Hero", "hero", "Id", "id", "DisplayName")
+    local name = getField(t, "Name", "name", "Character", "character", "Hero", "hero", "Key", "key", "Id", "id", "DisplayName")
     local stars = getField(t, "Stars", "stars", "Star", "star")
     if stars then
         local n = tonumber(stars)
-        if n == 6 then return name, "Mitos" end
-        if n == 5 then return name, "Legendaris" end
-        if n == 4 then return name, "Epik" end
+        -- stars di return Roll: 0 = hero biasa. Dipetakan sebagai tier
+        -- 0-index (0->Langka, 1->Epik, 2->Legendaris, 3->Mitos); kalau
+        -- stars datang sebagai 4/5/6 literal, itu juga ditangani.
+        if n == 0 then return name, "Langka" end
+        if n == 1 or n == 4 then return name, "Epik" end
+        if n == 2 or n == 5 then return name, "Legendaris" end
+        if n == 3 or n == 6 then return name, "Mitos" end
     end
     local rar = getField(t, "Rarity", "rarity", "Tier", "tier")
     if rar then return name, normRarity(rar) end
-    -- nama bisa jadi key? atau string di dalam tabel
+    -- Hasil roll asli: punya "key" + "evo"/"refund"/"new", tapi tanpa
+    -- stars/rarity yang kebaca -> tetap tampilkan sebagai Langka
+    -- (mayoritas roll memang Langka, 79.98%), daripada hilang total.
+    if name and (t.key ~= nil or t.Key ~= nil or t.evo ~= nil or t.refund ~= nil or t.new ~= nil) then
+        return name, "Langka"
+    end
     return name, nil
 end
 
@@ -212,7 +235,7 @@ local function doRoll()
         local okJ, js = pcall(function() return HttpService:JSONEncode(res) end)
         local raw = okJ and js or tostring(res)
         LastDebug = "Roll #" .. tostring(RollCount) .. ": " .. string.sub(raw, 1, 120)
-        print("[MyHub v0.11] Roll return raw:", raw)
+        print("[MyHub v0.12] Roll return raw:", raw)
         local visited = {}
         local added = 0
         if type(res) == "table" then
@@ -222,11 +245,11 @@ local function doRoll()
             if r then addHistory(res, r) added = 1 end
         end
         if added == 0 then
-            print("[MyHub v0.11] Tidak ada hasil terbaca di return ini. Cek Debug di hub.")
+            print("[MyHub v0.12] Tidak ada hasil terbaca di return ini. Cek Debug di hub.")
         end
     else
         LastDebug = "Roll gagal: " .. tostring(res)
-        print("[MyHub v0.11] Roll gagal:", tostring(res))
+        print("[MyHub v0.12] Roll gagal:", tostring(res))
     end
     return ok
 end
@@ -250,11 +273,11 @@ local function hookRemoteEvents()
             end
         end
     end)
-    print("[MyHub v0.11] Listener RemoteEvent dipasang.")
+    print("[MyHub v0.12] Listener RemoteEvent dipasang.")
 end
 
 local function scanFeatured()
-    print("[MyHub v0.11] Scan featured standar...")
+    print("[MyHub v0.12] Scan featured standar...")
     pcall(function()
         local found = 0
         for _, v in pairs(ReplicatedStorage:GetDescendants()) do
@@ -268,7 +291,7 @@ local function scanFeatured()
             end
         end
     end)
-    print("[MyHub v0.11] Scan selesai.")
+    print("[MyHub v0.12] Scan selesai.")
 end
 
 -- ===== UI NATIVE v0.11: DASHBOARD LANDSCAPE =====
@@ -284,15 +307,15 @@ local function getGuiParent()
 end
 
 local parent = getGuiParent()
-for _, n in ipairs({"MyHubV05", "MyHubV04", "MyHubV06", "MyHubV07", "MyHubV08", "MyHubV09", "MyHubV10"}) do
+for _, n in ipairs({"MyHubV05", "MyHubV04", "MyHubV06", "MyHubV07", "MyHubV08", "MyHubV09", "MyHubV10", "MyHubV11"}) do
     local o = parent:FindFirstChild(n)
     if o then o:Destroy() end
 end
-local old = parent:FindFirstChild("MyHubV11")
+local old = parent:FindFirstChild("MyHubV12")
 if old then old:Destroy() end
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "MyHubV11"
+gui.Name = "MyHubV12"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -720,7 +743,7 @@ local function setAuto(v)
     if toggleLock then return end
     toggleLock = true
     AutoRoll = v
-    print("[MyHub v0.11] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
+    print("[MyHub v0.12] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
     refreshUI()
     task.delay(0.3, function() toggleLock = false end)
 end
@@ -758,14 +781,14 @@ updateBtn.Activated:Connect(function()
     FeaturedId = ""
     featBox.Text = "AUTO"
     scanFeatured()
-    print("[MyHub v0.11] Update Banner: STANDAR AUTO.")
+    print("[MyHub v0.12] Update Banner: STANDAR AUTO.")
     refreshUI()
 end)
 
 onceBtn.Activated:Connect(function()
     task.spawn(function()
         local ok = doRoll()
-        print("[MyHub v0.11] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
+        print("[MyHub v0.12] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
         refreshUI()
     end)
 end)
@@ -792,7 +815,7 @@ clearBtn.Activated:Connect(function()
     _G.MyHubLegendCount = 0
     _G.MyHubEpicCount = 0
     _G.MyHubRareCount = 0
-    print("[MyHub v0.11] Riwayat gacha dihapus.")
+    print("[MyHub v0.12] Riwayat gacha dihapus.")
     refreshUI()
 end)
 
@@ -834,5 +857,5 @@ task.spawn(function()
     end
 end)
 
-print("[MyHub v0.11] UI muncul. Dashboard landscape, Mitos/Legendaris di-pin di atas.")
+print("[MyHub v0.12] UI muncul. Dashboard landscape, Mitos/Legendaris di-pin di atas.")
 refreshUI()
