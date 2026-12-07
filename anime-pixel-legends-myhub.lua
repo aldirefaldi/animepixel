@@ -1,30 +1,32 @@
--- Anime Pixel Legends - My Hub v0.6 NO KEY - UI NATIVE
--- Baru di v0.6 (permintaan user 7 Des 11:57):
--- 1. Pilihan banner: LIMITED / STANDAR / SEMUA, bukan cuma Clover.
---    - LIMITED: Roll(amount, "cloverrivals", nil, nil, "normal")
---      (log spy Clover user, stabil sampai banner habis 5D 1H)
---    - STANDAR: Roll(amount, nil, nil, FeaturedId, "normal")
---      (log spy user saat Rimuru: arg ke-4 = "tempest")
---    - SEMUA: Roll(amount, nil, nil, nil, "normal") -- BELUM terverifikasi,
---      test pakai "Roll Sekali" dulu sebelum auto. Kalau gagal, kirim log spy
---      tab SEMUA PETARUNG ke aku.
--- 2. Featured Standard TIDAK di-hardcode mati: ada TextBox "tempest" yang
---    bisa diedit. Rimuru ganti tiap 20 menit (selanjutnya Child of Thorns),
---    jadi kalau featured sudah ganti, ketik id barunya di kotak itu.
---    Tombol "Cek Featured" akan scan ReplicatedStorage + print kandidat
---    id ke Delta Console, biar kita bisa ketemu sumber id dinamisnya.
--- 3. Tetap: toggle switch Activated, pilih x1/x10/x50, Roll Sekali, roll
---    di task terpisah supaya toggle OFF langsung respon.
+-- Anime Pixel Legends - My Hub v0.7 NO KEY - UI NATIVE
+-- Baru di v0.7 (permintaan user 7 Des 12:00):
+-- 1. Tombol "Update Banner" - update banner Standar TANPA execute ulang.
+--    Tap tombol itu -> hub pindah ke STANDAR + mode AUTO, server yang pilih
+--    featured terbaru (Rimuru -> Child of Thorns -> dst). Jadi tidak perlu
+--    edit kotak "tempest" manual lagi tiap 20 menit, dan tidak perlu
+--    execute ulang. Mode AUTO = arg ke-4 dikirim nil, server pakai featured
+--    yang sedang tampil. BELUM terverifikasi 100% - test pakai Roll Sekali
+--    x1 dulu. Kalau AUTO gagal, balik ke Manual: ketik id di kotak.
+-- 2. Hasil gacha - cuma Mitos + Legendaris aja, Epik ke bawah diabaikan.
+--    Setiap roll, hub baca hasil InvokeServer, kalau rarity-nya Mitos /
+--    Legendaris, masuk ke daftar "Hasil Gacha" di bawah + counter naik.
+--    Epik / Langka / biasa tidak masuk daftar. Riwayat dimulai dari v0.7,
+--    roll lama sebelum v0.7 (13x, 4x, dst) tidak tercatat karena dulu hub
+--    tidak menyimpan hasil return-nya.
+--    CATATAN JUJUR: struktur return Roll belum kami lihat langsung - hub
+--    coba baca field Name/Rarity/Tier/Stars. Kalau hasil tidak terbaca,
+--    hub print raw-nya ke Delta Console, kirim log itu ke aku biar parser
+--    diperbaiki. Jangan kaget kalau 1-2 roll pertama muncul "tidak terbaca".
 -- Tanpa loadstring luar. Copy semua file ini -> paste di Delta -> Execute.
 
-print("[MyHub v0.6] Script mulai di-execute...")
+print("[MyHub v0.7] Script mulai di-execute...")
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
 local UserInputService = game:GetService("UserInputService")
 local LocalPlayer = Players.LocalPlayer
 
--- ===== REMOTE ROLL (spy user) =====
 local RollRemote = nil
 local okFind, remotesFolder = pcall(function()
     return ReplicatedStorage:WaitForChild("Remotes", 5)
@@ -32,25 +34,77 @@ end)
 if okFind and remotesFolder then
     RollRemote = remotesFolder:FindFirstChild("Roll")
 end
-print("[MyHub v0.6] Roll remote ketemu:", RollRemote ~= nil)
+print("[MyHub v0.7] Roll remote ketemu:", RollRemote ~= nil)
 
 local BannerMode = "limited" -- "limited" | "standard" | "all"
-local FeaturedId = "tempest" -- id Mitos Unggulan Standar saat ini (Rimuru)
+local FeaturedId = "tempest"
+local FeaturedAuto = false -- true = kirim nil, server pilih featured terbaru
 local RollAmount = 1
 local AutoRoll = false
 local isRolling = false
 local RollCount = _G.MyHubRollCount or 0
 
+-- Riwayat cuma Mitos + Legendaris
+local History = _G.MyHubHistory or {}
+_G.MyHubHistory = History
+local MythicCount = _G.MyHubMythicCount or 0
+local LegendaryCount = _G.MyHubLegendCount or 0
+
+local function normRarity(raw)
+    if raw == nil then return nil end
+    local s = tostring(raw):lower()
+    if s:find("mitos") or s:find("mythic") then return "Mitos" end
+    if s:find("legend") then return "Legendaris" end
+    if s:find("epik") or s:find("epic") then return "Epik" end
+    if s:find("langka") or s:find("rare") then return "Langka" end
+    return nil
+end
+
+local function getField(t, ...)
+    if type(t) ~= "table" then return nil end
+    for _, k in ipairs({...}) do
+        if t[k] ~= nil then return t[k] end
+    end
+    return nil
+end
+
+-- Coba baca hasil roll. Return: name, rarity ("Mitos"/"Legendaris"/"Epik"/...)
+local function parseRollResult(res)
+    if type(res) == "table" then
+        -- kadang hasil dibungkus di [1]
+        if type(res[1]) == "table" then return parseRollResult(res[1]) end
+        local name = getField(res, "Name", "name", "Character", "character", "Hero", "hero", "Id", "id")
+        if type(res[1]) == "string" and not name then name = res[1] end
+        local stars = getField(res, "Stars", "stars", "Star", "star")
+        if stars then
+            local n = tonumber(stars)
+            if n == 6 then return name, "Mitos" end
+            if n == 5 then return name, "Legendaris" end
+            if n == 4 then return name, "Epik" end
+        end
+        local rar = getField(res, "Rarity", "rarity", "Tier", "tier")
+        if rar then return name, normRarity(rar) end
+        return name, nil
+    elseif type(res) == "string" then
+        return res, normRarity(res)
+    end
+    return nil, nil
+end
+
 local function doRoll()
     if not RollRemote then return false end
     if isRolling then return false end
     isRolling = true
-    local ok, _res = pcall(function()
+    local ok, res = pcall(function()
         if BannerMode == "limited" then
             return RollRemote:InvokeServer(RollAmount, "cloverrivals", nil, nil, "normal")
         elseif BannerMode == "standard" then
-            return RollRemote:InvokeServer(RollAmount, nil, nil, FeaturedId, "normal")
-        else -- all, belum terverifikasi
+            if FeaturedAuto then
+                return RollRemote:InvokeServer(RollAmount, nil, nil, nil, "normal")
+            else
+                return RollRemote:InvokeServer(RollAmount, nil, nil, FeaturedId, "normal")
+            end
+        else
             return RollRemote:InvokeServer(RollAmount, nil, nil, nil, "normal")
         end
     end)
@@ -58,16 +112,30 @@ local function doRoll()
     if ok then
         RollCount = RollCount + 1
         _G.MyHubRollCount = RollCount
+        local name, rarity = parseRollResult(res)
+        if rarity == "Mitos" or rarity == "Legendaris" then
+            if rarity == "Mitos" then MythicCount = MythicCount + 1 else LegendaryCount = LegendaryCount + 1 end
+            _G.MyHubMythicCount = MythicCount
+            _G.MyHubLegendCount = LegendaryCount
+            table.insert(History, 1, rarity .. " - " .. tostring(name or "???"))
+            if #History > 8 then table.remove(History) end
+            print("[MyHub v0.7] DAPAT " .. rarity .. ": " .. tostring(name))
+        elseif rarity then
+            print("[MyHub v0.7] Dapat " .. rarity .. " (" .. tostring(name) .. ") - tidak masuk daftar, cuma Mitos/Legendaris.")
+        else
+            local okJ, js = pcall(function() return HttpService:JSONEncode(res) end)
+            print("[MyHub v0.7] Hasil roll tidak terbaca, raw:", okJ and js or tostring(res))
+        end
+    else
+        print("[MyHub v0.7] Roll gagal:", tostring(res))
     end
     return ok
 end
 
--- Scan kasar: cari StringValue / atribut di ReplicatedStorage yang mungkin
--- menyimpan id featured standar. Hasilnya di-print ke Delta Console.
 local function scanFeatured()
-    print("[MyHub v0.6] Scan featured standar...")
+    print("[MyHub v0.7] Scan featured standar...")
     local found = 0
-    local ok, err = pcall(function()
+    pcall(function()
         for _, v in pairs(ReplicatedStorage:GetDescendants()) do
             if v:IsA("StringValue") then
                 local val = tostring(v.Value or "")
@@ -79,8 +147,7 @@ local function scanFeatured()
             end
         end
     end)
-    if not ok then print("[Scan] gagal:", tostring(err)) end
-    print("[MyHub v0.6] Scan selesai, kandidat di atas. Featured saat ini di kotak:", FeaturedId)
+    print("[MyHub v0.7] Scan selesai.")
     return found
 end
 
@@ -94,15 +161,15 @@ local function getGuiParent()
 end
 
 local parent = getGuiParent()
-for _, n in ipairs({"MyHubV05", "MyHubV04"}) do
+for _, n in ipairs({"MyHubV05", "MyHubV04", "MyHubV06"}) do
     local o = parent:FindFirstChild(n)
     if o then o:Destroy() end
 end
-local old = parent:FindFirstChild("MyHubV06")
+local old = parent:FindFirstChild("MyHubV07")
 if old then old:Destroy() end
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "MyHubV06"
+gui.Name = "MyHubV07"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -121,8 +188,8 @@ floatBtn.Parent = gui
 Instance.new("UICorner", floatBtn).CornerRadius = UDim.new(0, 28)
 
 local frame = Instance.new("Frame")
-frame.Size = UDim2.new(0, 280, 0, 392)
-frame.Position = UDim2.new(0.5, -140, 0.5, -196)
+frame.Size = UDim2.new(0, 280, 0, 500)
+frame.Position = UDim2.new(0.5, -140, 0.5, -250)
 frame.BackgroundColor3 = Color3.fromRGB(21, 29, 54)
 frame.BorderSizePixel = 0
 frame.Parent = gui
@@ -132,7 +199,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -40, 0, 36)
 title.Position = UDim2.new(0, 12, 0, 0)
 title.BackgroundTransparency = 1
-title.Text = "My Hub v0.6 [NO KEY]"
+title.Text = "My Hub v0.7 [NO KEY]"
 title.TextColor3 = Color3.fromRGB(255, 255, 255)
 title.TextSize = 16
 title.Font = Enum.Font.GothamBold
@@ -161,7 +228,6 @@ statusLabel.Font = Enum.Font.Gotham
 statusLabel.TextXAlignment = Enum.TextXAlignment.Left
 statusLabel.Parent = frame
 
--- Banner picker
 local bannerLabel = Instance.new("TextLabel")
 bannerLabel.Size = UDim2.new(1, -24, 0, 20)
 bannerLabel.Position = UDim2.new(0, 12, 0, 62)
@@ -174,12 +240,7 @@ bannerLabel.TextXAlignment = Enum.TextXAlignment.Left
 bannerLabel.Parent = frame
 
 local bannerBtns = {}
-local banners = {
-    {id = "limited", text = "LIMITED"},
-    {id = "standard", text = "STANDAR"},
-    {id = "all", text = "SEMUA"},
-}
-for i, b in ipairs(banners) do
+for i, b in ipairs({{id="limited", text="LIMITED"}, {id="standard", text="STANDAR"}, {id="all", text="SEMUA"}}) do
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(0, 78, 0, 34)
     btn.Position = UDim2.new(0, 12 + (i - 1) * 86, 0, 86)
@@ -193,12 +254,11 @@ for i, b in ipairs(banners) do
     bannerBtns[b.id] = btn
 end
 
--- Featured Standard (editable)
 local featLabel = Instance.new("TextLabel")
 featLabel.Size = UDim2.new(1, -24, 0, 18)
 featLabel.Position = UDim2.new(0, 12, 0, 126)
 featLabel.BackgroundTransparency = 1
-featLabel.Text = "Featured Standar (edit kalau Rimuru sudah ganti):"
+featLabel.Text = "Featured Standar (manual, kalau tidak AUTO):"
 featLabel.TextColor3 = Color3.fromRGB(180, 180, 200)
 featLabel.TextSize = 11
 featLabel.Font = Enum.Font.Gotham
@@ -217,18 +277,17 @@ featBox.ClearTextOnFocus = false
 featBox.Parent = frame
 Instance.new("UICorner", featBox).CornerRadius = UDim.new(0, 8)
 
-local scanBtn = Instance.new("TextButton")
-scanBtn.Size = UDim2.new(0, 96, 0, 32)
-scanBtn.Position = UDim2.new(0, 172, 0, 146)
-scanBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
-scanBtn.Text = "Cek Featured"
-scanBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-scanBtn.TextSize = 12
-scanBtn.Font = Enum.Font.GothamBold
-scanBtn.Parent = frame
-Instance.new("UICorner", scanBtn).CornerRadius = UDim.new(0, 8)
+local updateBtn = Instance.new("TextButton")
+updateBtn.Size = UDim2.new(0, 96, 0, 32)
+updateBtn.Position = UDim2.new(0, 172, 0, 146)
+updateBtn.BackgroundColor3 = Color3.fromRGB(34, 139, 34)
+updateBtn.Text = "Update Banner"
+updateBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+updateBtn.TextSize = 12
+updateBtn.Font = Enum.Font.GothamBold
+updateBtn.Parent = frame
+Instance.new("UICorner", updateBtn).CornerRadius = UDim.new(0, 8)
 
--- Jumlah roll
 local amountLabel = Instance.new("TextLabel")
 amountLabel.Size = UDim2.new(1, -24, 0, 20)
 amountLabel.Position = UDim2.new(0, 12, 0, 186)
@@ -255,7 +314,6 @@ for i, amt in ipairs({1, 10, 50}) do
     amountBtns[amt] = b
 end
 
--- Auto Roll + toggle
 local autoLabel = Instance.new("TextLabel")
 autoLabel.Size = UDim2.new(0, 170, 0, 32)
 autoLabel.Position = UDim2.new(0, 12, 0, 254)
@@ -305,11 +363,37 @@ onceBtn.Font = Enum.Font.GothamBold
 onceBtn.Parent = frame
 Instance.new("UICorner", onceBtn).CornerRadius = UDim.new(0, 10)
 
+-- Hasil gacha, cuma Mitos + Legendaris
+local histTitle = Instance.new("TextLabel")
+histTitle.Size = UDim2.new(1, -24, 0, 20)
+histTitle.Position = UDim2.new(0, 12, 0, 356)
+histTitle.BackgroundTransparency = 1
+histTitle.Text = "Hasil Gacha - Mitos + Legendaris aja:"
+histTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+histTitle.TextSize = 13
+histTitle.Font = Enum.Font.GothamBold
+histTitle.TextXAlignment = Enum.TextXAlignment.Left
+histTitle.Parent = frame
+
+local histBox = Instance.new("TextLabel")
+histBox.Size = UDim2.new(1, -24, 0, 76)
+histBox.Position = UDim2.new(0, 12, 0, 378)
+histBox.BackgroundColor3 = Color3.fromRGB(10, 14, 30)
+histBox.Text = "Belum ada Mitos/Legendaris di sesi ini."
+histBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+histBox.TextSize = 12
+histBox.Font = Enum.Font.Gotham
+histBox.TextXAlignment = Enum.TextXAlignment.Left
+histBox.TextYAlignment = Enum.TextYAlignment.Top
+histBox.TextWrapped = true
+histBox.Parent = frame
+Instance.new("UICorner", histBox).CornerRadius = UDim.new(0, 8)
+
 local infoLabel = Instance.new("TextLabel")
-infoLabel.Size = UDim2.new(1, -24, 0, 36)
-infoLabel.Position = UDim2.new(0, 12, 0, 354)
+infoLabel.Size = UDim2.new(1, -24, 0, 28)
+infoLabel.Position = UDim2.new(0, 12, 0, 462)
 infoLabel.BackgroundTransparency = 1
-infoLabel.Text = "LIMITED=Clover. STANDAR=featured di kotak. SEMUA=belum terverifikasi, test Roll Sekali dulu."
+infoLabel.Text = "Update Banner = STANDAR AUTO, server pilih featured terbaru. Epik ke bawah tidak dicatat."
 infoLabel.TextColor3 = Color3.fromRGB(180, 180, 200)
 infoLabel.TextSize = 11
 infoLabel.Font = Enum.Font.Gotham
@@ -319,8 +403,18 @@ infoLabel.Parent = frame
 
 local function bannerName()
     if BannerMode == "limited" then return "LIMITED (Clover)"
-    elseif BannerMode == "standard" then return "STANDAR (" .. FeaturedId .. ")"
+    elseif BannerMode == "standard" then
+        if FeaturedAuto then return "STANDAR (AUTO)" else return "STANDAR (" .. FeaturedId .. ")" end
     else return "SEMUA" end
+end
+
+local function refreshHistory()
+    histTitle.Text = "Hasil Gacha - Mitos: " .. tostring(MythicCount) .. "  •  Legendaris: " .. tostring(LegendaryCount)
+    if #History == 0 then
+        histBox.Text = "Belum ada Mitos/Legendaris di sesi ini.\nRoll lama sebelum v0.7 tidak tercatat."
+    else
+        histBox.Text = table.concat(History, "\n")
+    end
 end
 
 local function refreshUI()
@@ -357,6 +451,7 @@ local function refreshUI()
         statusLabel.Text = "Roll: TIDAK KETEMU - cek Remotes"
     end
     onceBtn.Text = "Roll Sekali (" .. bannerName() .. " x" .. tostring(RollAmount) .. ")"
+    refreshHistory()
 end
 
 local toggleLock = false
@@ -364,7 +459,7 @@ local function setAuto(v)
     if toggleLock then return end
     toggleLock = true
     AutoRoll = v
-    print("[MyHub v0.6] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
+    print("[MyHub v0.7] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
     refreshUI()
     task.delay(0.3, function() toggleLock = false end)
 end
@@ -374,7 +469,8 @@ toggleBtn.Activated:Connect(function() setAuto(not AutoRoll) end)
 for id, b in pairs(bannerBtns) do
     b.Activated:Connect(function()
         BannerMode = id
-        print("[MyHub v0.6] Banner dipilih:", bannerName())
+        if id == "standard" then FeaturedAuto = false end
+        print("[MyHub v0.7] Banner dipilih:", bannerName())
         refreshUI()
     end)
 end
@@ -386,25 +482,32 @@ for amt, b in pairs(amountBtns) do
     end)
 end
 
-featBox.FocusLost:Connect(function(enterPressed)
+featBox.FocusLost:Connect(function()
     local t = tostring(featBox.Text or ""):lower():gsub("%s+", "")
-    if t ~= "" then
+    if t ~= "" and t ~= "auto" then
         FeaturedId = t
+        FeaturedAuto = false
         featBox.Text = t
-        print("[MyHub v0.6] Featured Standar diubah jadi:", FeaturedId)
+        print("[MyHub v0.7] Featured Standar manual jadi:", FeaturedId)
         refreshUI()
     end
 end)
 
-scanBtn.Activated:Connect(function()
+-- TOMBOL UPDATE BANNER: tanpa execute ulang, pindah ke STANDAR AUTO
+updateBtn.Activated:Connect(function()
+    BannerMode = "standard"
+    FeaturedAuto = true
+    FeaturedId = ""
+    featBox.Text = "AUTO"
     scanFeatured()
+    print("[MyHub v0.7] Update Banner: STANDAR AUTO - server pilih featured terbaru, tidak perlu execute ulang.")
     refreshUI()
 end)
 
 onceBtn.Activated:Connect(function()
     task.spawn(function()
         local ok = doRoll()
-        print("[MyHub v0.6] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
+        print("[MyHub v0.7] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
         refreshUI()
     end)
 end)
@@ -444,5 +547,5 @@ task.spawn(function()
     end
 end)
 
-print("[MyHub v0.6] UI muncul. Banner: LIMITED/STANDAR/SEMUA, featured bisa diedit.")
+print("[MyHub v0.7] UI muncul. Update Banner = STANDAR AUTO. Hasil cuma Mitos/Legendaris.")
 refreshUI()
