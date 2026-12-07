@@ -1,23 +1,30 @@
--- Anime Pixel Legends - My Hub v0.5 NO KEY - UI NATIVE
--- Perbaikan dari v0.4 (laporan user 7 Des 11:46, Roll 13x jalan):
--- 1. Tombol ON/OFF v0.4 kadang tidak respon saat dimatikan -> sekarang pakai
---    toggle switch beneran + event Activated (bukan MouseButton1Click),
---    yang jauh lebih responsif di sentuhan HP / Delta.
--- 2. Roll cuma x1 -> sekarang ada pilihan jumlah: x1 / x10 / x50, pilih dulu
---    baru nyalain toggle. Argumen pertama Roll = jumlah (1 / 10 / 50).
--- 3. Roll tidak lagi blokir UI: tiap roll jalan di task terpisah + guard
---    isRolling, jadi matiin toggle langsung kepotong walau server lagi lambat.
--- Tanpa loadstring luar sama sekali. Copy semua file ini -> paste di Delta -> Execute.
+-- Anime Pixel Legends - My Hub v0.6 NO KEY - UI NATIVE
+-- Baru di v0.6 (permintaan user 7 Des 11:57):
+-- 1. Pilihan banner: LIMITED / STANDAR / SEMUA, bukan cuma Clover.
+--    - LIMITED: Roll(amount, "cloverrivals", nil, nil, "normal")
+--      (log spy Clover user, stabil sampai banner habis 5D 1H)
+--    - STANDAR: Roll(amount, nil, nil, FeaturedId, "normal")
+--      (log spy user saat Rimuru: arg ke-4 = "tempest")
+--    - SEMUA: Roll(amount, nil, nil, nil, "normal") -- BELUM terverifikasi,
+--      test pakai "Roll Sekali" dulu sebelum auto. Kalau gagal, kirim log spy
+--      tab SEMUA PETARUNG ke aku.
+-- 2. Featured Standard TIDAK di-hardcode mati: ada TextBox "tempest" yang
+--    bisa diedit. Rimuru ganti tiap 20 menit (selanjutnya Child of Thorns),
+--    jadi kalau featured sudah ganti, ketik id barunya di kotak itu.
+--    Tombol "Cek Featured" akan scan ReplicatedStorage + print kandidat
+--    id ke Delta Console, biar kita bisa ketemu sumber id dinamisnya.
+-- 3. Tetap: toggle switch Activated, pilih x1/x10/x50, Roll Sekali, roll
+--    di task terpisah supaya toggle OFF langsung respon.
+-- Tanpa loadstring luar. Copy semua file ini -> paste di Delta -> Execute.
 
-print("[MyHub v0.5] Script mulai di-execute...")
+print("[MyHub v0.6] Script mulai di-execute...")
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local LocalPlayer = Players.LocalPlayer
 
--- ===== REMOTE ROLL (spy 7 Des 09:08) =====
-local BANNER = "cloverrivals"
+-- ===== REMOTE ROLL (spy user) =====
 local RollRemote = nil
 local okFind, remotesFolder = pcall(function()
     return ReplicatedStorage:WaitForChild("Remotes", 5)
@@ -25,19 +32,27 @@ end)
 if okFind and remotesFolder then
     RollRemote = remotesFolder:FindFirstChild("Roll")
 end
-print("[MyHub v0.5] Roll remote ketemu:", RollRemote ~= nil)
+print("[MyHub v0.6] Roll remote ketemu:", RollRemote ~= nil)
 
-local AutoRollClover = false
-local RollAmount = 1 -- 1 / 10 / 50, dipilih dari tombol x1/x10/x50
+local BannerMode = "limited" -- "limited" | "standard" | "all"
+local FeaturedId = "tempest" -- id Mitos Unggulan Standar saat ini (Rimuru)
+local RollAmount = 1
+local AutoRoll = false
 local isRolling = false
 local RollCount = _G.MyHubRollCount or 0
 
-local function doRollClover()
+local function doRoll()
     if not RollRemote then return false end
     if isRolling then return false end
     isRolling = true
     local ok, _res = pcall(function()
-        return RollRemote:InvokeServer(RollAmount, BANNER, nil, nil, "normal")
+        if BannerMode == "limited" then
+            return RollRemote:InvokeServer(RollAmount, "cloverrivals", nil, nil, "normal")
+        elseif BannerMode == "standard" then
+            return RollRemote:InvokeServer(RollAmount, nil, nil, FeaturedId, "normal")
+        else -- all, belum terverifikasi
+            return RollRemote:InvokeServer(RollAmount, nil, nil, nil, "normal")
+        end
     end)
     isRolling = false
     if ok then
@@ -45,6 +60,28 @@ local function doRollClover()
         _G.MyHubRollCount = RollCount
     end
     return ok
+end
+
+-- Scan kasar: cari StringValue / atribut di ReplicatedStorage yang mungkin
+-- menyimpan id featured standar. Hasilnya di-print ke Delta Console.
+local function scanFeatured()
+    print("[MyHub v0.6] Scan featured standar...")
+    local found = 0
+    local ok, err = pcall(function()
+        for _, v in pairs(ReplicatedStorage:GetDescendants()) do
+            if v:IsA("StringValue") then
+                local val = tostring(v.Value or "")
+                if val ~= "" and #val < 40 then
+                    print("[Scan] StringValue:", v:GetFullName(), "=", val)
+                    found = found + 1
+                    if found > 30 then break end
+                end
+            end
+        end
+    end)
+    if not ok then print("[Scan] gagal:", tostring(err)) end
+    print("[MyHub v0.6] Scan selesai, kandidat di atas. Featured saat ini di kotak:", FeaturedId)
+    return found
 end
 
 -- ===== UI NATIVE =====
@@ -57,13 +94,15 @@ local function getGuiParent()
 end
 
 local parent = getGuiParent()
-local old = parent:FindFirstChild("MyHubV05")
+for _, n in ipairs({"MyHubV05", "MyHubV04"}) do
+    local o = parent:FindFirstChild(n)
+    if o then o:Destroy() end
+end
+local old = parent:FindFirstChild("MyHubV06")
 if old then old:Destroy() end
-local old4 = parent:FindFirstChild("MyHubV04")
-if old4 then old4:Destroy() end
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "MyHubV05"
+gui.Name = "MyHubV06"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -71,7 +110,6 @@ gui.DisplayOrder = 999
 gui.Parent = parent
 
 local floatBtn = Instance.new("TextButton")
-floatBtn.Name = "FloatBtn"
 floatBtn.Size = UDim2.new(0, 56, 0, 56)
 floatBtn.Position = UDim2.new(1, -70, 0, 120)
 floatBtn.BackgroundColor3 = Color3.fromRGB(230, 57, 70)
@@ -83,9 +121,8 @@ floatBtn.Parent = gui
 Instance.new("UICorner", floatBtn).CornerRadius = UDim.new(0, 28)
 
 local frame = Instance.new("Frame")
-frame.Name = "MainFrame"
-frame.Size = UDim2.new(0, 280, 0, 268)
-frame.Position = UDim2.new(0.5, -140, 0.5, -134)
+frame.Size = UDim2.new(0, 280, 0, 392)
+frame.Position = UDim2.new(0.5, -140, 0.5, -196)
 frame.BackgroundColor3 = Color3.fromRGB(21, 29, 54)
 frame.BorderSizePixel = 0
 frame.Parent = gui
@@ -95,7 +132,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -40, 0, 36)
 title.Position = UDim2.new(0, 12, 0, 0)
 title.BackgroundTransparency = 1
-title.Text = "My Hub v0.5 [NO KEY]"
+title.Text = "My Hub v0.6 [NO KEY]"
 title.TextColor3 = Color3.fromRGB(255, 255, 255)
 title.TextSize = 16
 title.Font = Enum.Font.GothamBold
@@ -124,25 +161,90 @@ statusLabel.Font = Enum.Font.Gotham
 statusLabel.TextXAlignment = Enum.TextXAlignment.Left
 statusLabel.Parent = frame
 
--- Label jumlah
+-- Banner picker
+local bannerLabel = Instance.new("TextLabel")
+bannerLabel.Size = UDim2.new(1, -24, 0, 20)
+bannerLabel.Position = UDim2.new(0, 12, 0, 62)
+bannerLabel.BackgroundTransparency = 1
+bannerLabel.Text = "Banner (pilih dulu):"
+bannerLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+bannerLabel.TextSize = 13
+bannerLabel.Font = Enum.Font.GothamBold
+bannerLabel.TextXAlignment = Enum.TextXAlignment.Left
+bannerLabel.Parent = frame
+
+local bannerBtns = {}
+local banners = {
+    {id = "limited", text = "LIMITED"},
+    {id = "standard", text = "STANDAR"},
+    {id = "all", text = "SEMUA"},
+}
+for i, b in ipairs(banners) do
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 78, 0, 34)
+    btn.Position = UDim2.new(0, 12 + (i - 1) * 86, 0, 86)
+    btn.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+    btn.Text = b.text
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextSize = 12
+    btn.Font = Enum.Font.GothamBold
+    btn.Parent = frame
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+    bannerBtns[b.id] = btn
+end
+
+-- Featured Standard (editable)
+local featLabel = Instance.new("TextLabel")
+featLabel.Size = UDim2.new(1, -24, 0, 18)
+featLabel.Position = UDim2.new(0, 12, 0, 126)
+featLabel.BackgroundTransparency = 1
+featLabel.Text = "Featured Standar (edit kalau Rimuru sudah ganti):"
+featLabel.TextColor3 = Color3.fromRGB(180, 180, 200)
+featLabel.TextSize = 11
+featLabel.Font = Enum.Font.Gotham
+featLabel.TextXAlignment = Enum.TextXAlignment.Left
+featLabel.Parent = frame
+
+local featBox = Instance.new("TextBox")
+featBox.Size = UDim2.new(0, 150, 0, 32)
+featBox.Position = UDim2.new(0, 12, 0, 146)
+featBox.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+featBox.Text = "tempest"
+featBox.TextColor3 = Color3.fromRGB(0, 0, 0)
+featBox.TextSize = 14
+featBox.Font = Enum.Font.GothamBold
+featBox.ClearTextOnFocus = false
+featBox.Parent = frame
+Instance.new("UICorner", featBox).CornerRadius = UDim.new(0, 8)
+
+local scanBtn = Instance.new("TextButton")
+scanBtn.Size = UDim2.new(0, 96, 0, 32)
+scanBtn.Position = UDim2.new(0, 172, 0, 146)
+scanBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+scanBtn.Text = "Cek Featured"
+scanBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+scanBtn.TextSize = 12
+scanBtn.Font = Enum.Font.GothamBold
+scanBtn.Parent = frame
+Instance.new("UICorner", scanBtn).CornerRadius = UDim.new(0, 8)
+
+-- Jumlah roll
 local amountLabel = Instance.new("TextLabel")
 amountLabel.Size = UDim2.new(1, -24, 0, 20)
-amountLabel.Position = UDim2.new(0, 12, 0, 62)
+amountLabel.Position = UDim2.new(0, 12, 0, 186)
 amountLabel.BackgroundTransparency = 1
-amountLabel.Text = "Jumlah Roll (pilih dulu):"
+amountLabel.Text = "Jumlah Roll:"
 amountLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 amountLabel.TextSize = 13
 amountLabel.Font = Enum.Font.GothamBold
 amountLabel.TextXAlignment = Enum.TextXAlignment.Left
 amountLabel.Parent = frame
 
--- Tombol x1 / x10 / x50
 local amountBtns = {}
-local amounts = {1, 10, 50}
-for i, amt in ipairs(amounts) do
+for i, amt in ipairs({1, 10, 50}) do
     local b = Instance.new("TextButton")
-    b.Size = UDim2.new(0, 78, 0, 38)
-    b.Position = UDim2.new(0, 12 + (i - 1) * 86, 0, 86)
+    b.Size = UDim2.new(0, 78, 0, 36)
+    b.Position = UDim2.new(0, 12 + (i - 1) * 86, 0, 210)
     b.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
     b.Text = "x" .. tostring(amt)
     b.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -153,23 +255,21 @@ for i, amt in ipairs(amounts) do
     amountBtns[amt] = b
 end
 
--- Baris Auto Roll + toggle switch
+-- Auto Roll + toggle
 local autoLabel = Instance.new("TextLabel")
 autoLabel.Size = UDim2.new(0, 170, 0, 32)
-autoLabel.Position = UDim2.new(0, 12, 0, 136)
+autoLabel.Position = UDim2.new(0, 12, 0, 254)
 autoLabel.BackgroundTransparency = 1
-autoLabel.Text = "Auto Roll Clover"
+autoLabel.Text = "Auto Roll"
 autoLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 autoLabel.TextSize = 15
 autoLabel.Font = Enum.Font.GothamBold
 autoLabel.TextXAlignment = Enum.TextXAlignment.Left
 autoLabel.Parent = frame
 
--- Toggle switch beneran: track + knob
 local toggleBtn = Instance.new("TextButton")
-toggleBtn.Name = "ToggleSwitch"
 toggleBtn.Size = UDim2.new(0, 60, 0, 30)
-toggleBtn.Position = UDim2.new(1, -72, 0, 137)
+toggleBtn.Position = UDim2.new(1, -72, 0, 255)
 toggleBtn.BackgroundColor3 = Color3.fromRGB(80, 80, 90)
 toggleBtn.Text = ""
 toggleBtn.Parent = frame
@@ -185,7 +285,7 @@ Instance.new("UICorner", knob).CornerRadius = UDim.new(0, 13)
 
 local stateLabel = Instance.new("TextLabel")
 stateLabel.Size = UDim2.new(1, -24, 0, 18)
-stateLabel.Position = UDim2.new(0, 12, 0, 172)
+stateLabel.Position = UDim2.new(0, 12, 0, 290)
 stateLabel.BackgroundTransparency = 1
 stateLabel.Text = "Status: OFF"
 stateLabel.TextColor3 = Color3.fromRGB(180, 180, 200)
@@ -194,10 +294,9 @@ stateLabel.Font = Enum.Font.Gotham
 stateLabel.TextXAlignment = Enum.TextXAlignment.Left
 stateLabel.Parent = frame
 
--- Tombol roll sekali (buat tes jumlah baru tanpa auto)
 local onceBtn = Instance.new("TextButton")
 onceBtn.Size = UDim2.new(1, -24, 0, 36)
-onceBtn.Position = UDim2.new(0, 12, 0, 194)
+onceBtn.Position = UDim2.new(0, 12, 0, 312)
 onceBtn.BackgroundColor3 = Color3.fromRGB(245, 197, 24)
 onceBtn.Text = "Roll Sekali"
 onceBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
@@ -207,10 +306,10 @@ onceBtn.Parent = frame
 Instance.new("UICorner", onceBtn).CornerRadius = UDim.new(0, 10)
 
 local infoLabel = Instance.new("TextLabel")
-infoLabel.Size = UDim2.new(1, -24, 0, 28)
-infoLabel.Position = UDim2.new(0, 12, 0, 236)
+infoLabel.Size = UDim2.new(1, -24, 0, 36)
+infoLabel.Position = UDim2.new(0, 12, 0, 354)
 infoLabel.BackgroundTransparency = 1
-infoLabel.Text = "x1=100 | x10=1000 | x50=5000 permata. Test di akun alt."
+infoLabel.Text = "LIMITED=Clover. STANDAR=featured di kotak. SEMUA=belum terverifikasi, test Roll Sekali dulu."
 infoLabel.TextColor3 = Color3.fromRGB(180, 180, 200)
 infoLabel.TextSize = 11
 infoLabel.Font = Enum.Font.Gotham
@@ -218,7 +317,22 @@ infoLabel.TextXAlignment = Enum.TextXAlignment.Left
 infoLabel.TextYAlignment = Enum.TextYAlignment.Top
 infoLabel.Parent = frame
 
+local function bannerName()
+    if BannerMode == "limited" then return "LIMITED (Clover)"
+    elseif BannerMode == "standard" then return "STANDAR (" .. FeaturedId .. ")"
+    else return "SEMUA" end
+end
+
 local function refreshUI()
+    for id, b in pairs(bannerBtns) do
+        if id == BannerMode then
+            b.BackgroundColor3 = Color3.fromRGB(245, 197, 24)
+            b.TextColor3 = Color3.fromRGB(0, 0, 0)
+        else
+            b.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+            b.TextColor3 = Color3.fromRGB(255, 255, 255)
+        end
+    end
     for amt, b in pairs(amountBtns) do
         if amt == RollAmount then
             b.BackgroundColor3 = Color3.fromRGB(245, 197, 24)
@@ -228,65 +342,76 @@ local function refreshUI()
             b.TextColor3 = Color3.fromRGB(255, 255, 255)
         end
     end
-    if AutoRollClover then
+    if AutoRoll then
         toggleBtn.BackgroundColor3 = Color3.fromRGB(34, 139, 34)
         knob.Position = UDim2.new(0, 32, 0, 2)
-        stateLabel.Text = "Status: ON  •  x" .. tostring(RollAmount) .. "  •  1 detik"
+        stateLabel.Text = "Status: ON  •  " .. bannerName() .. "  •  x" .. tostring(RollAmount)
     else
         toggleBtn.BackgroundColor3 = Color3.fromRGB(80, 80, 90)
         knob.Position = UDim2.new(0, 2, 0, 2)
-        stateLabel.Text = "Status: OFF  •  x" .. tostring(RollAmount)
+        stateLabel.Text = "Status: OFF  •  " .. bannerName() .. "  •  x" .. tostring(RollAmount)
     end
     if RollRemote then
         statusLabel.Text = "Roll: ketemu | Roll: " .. tostring(RollCount) .. "x"
     else
         statusLabel.Text = "Roll: TIDAK KETEMU - cek Remotes"
     end
-    onceBtn.Text = "Roll Sekali (x" .. tostring(RollAmount) .. ")"
+    onceBtn.Text = "Roll Sekali (" .. bannerName() .. " x" .. tostring(RollAmount) .. ")"
 end
 
--- Debounce toggle supaya tap dobel tidak bolak-balik
 local toggleLock = false
 local function setAuto(v)
     if toggleLock then return end
     toggleLock = true
-    AutoRollClover = v
-    print("[MyHub v0.5] Auto Roll Clover:", AutoRollClover, "x" .. tostring(RollAmount))
+    AutoRoll = v
+    print("[MyHub v0.6] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
     refreshUI()
     task.delay(0.3, function() toggleLock = false end)
 end
 
-toggleBtn.Activated:Connect(function()
-    setAuto(not AutoRollClover)
-end)
--- Label juga bisa diketuk buat toggle (area sentuh lebih besar)
-autoLabel.Active = true
+toggleBtn.Activated:Connect(function() setAuto(not AutoRoll) end)
 
-for amt, b in pairs(amountBtns) do
+for id, b in pairs(bannerBtns) do
     b.Activated:Connect(function()
-        RollAmount = amt
-        print("[MyHub v0.5] Jumlah roll dipilih: x" .. tostring(amt))
+        BannerMode = id
+        print("[MyHub v0.6] Banner dipilih:", bannerName())
         refreshUI()
     end)
 end
 
+for amt, b in pairs(amountBtns) do
+    b.Activated:Connect(function()
+        RollAmount = amt
+        refreshUI()
+    end)
+end
+
+featBox.FocusLost:Connect(function(enterPressed)
+    local t = tostring(featBox.Text or ""):lower():gsub("%s+", "")
+    if t ~= "" then
+        FeaturedId = t
+        featBox.Text = t
+        print("[MyHub v0.6] Featured Standar diubah jadi:", FeaturedId)
+        refreshUI()
+    end
+end)
+
+scanBtn.Activated:Connect(function()
+    scanFeatured()
+    refreshUI()
+end)
+
 onceBtn.Activated:Connect(function()
     task.spawn(function()
-        local ok = doRollClover()
-        print("[MyHub v0.5] Roll sekali x" .. tostring(RollAmount) .. " ok:", ok)
+        local ok = doRoll()
+        print("[MyHub v0.6] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
         refreshUI()
     end)
 end)
 
-closeBtn.Activated:Connect(function()
-    frame.Visible = false
-end)
+closeBtn.Activated:Connect(function() frame.Visible = false end)
+floatBtn.Activated:Connect(function() frame.Visible = not frame.Visible end)
 
-floatBtn.Activated:Connect(function()
-    frame.Visible = not frame.Visible
-end)
-
--- Drag dari title bar
 local dragging = false
 local dragStart, startPos
 title.InputBegan:Connect(function(input)
@@ -308,17 +433,16 @@ UserInputService.InputChanged:Connect(function(input)
     end
 end)
 
--- Loop roll terpisah, 1 detik sekali, tidak blokir UI
 task.spawn(function()
     while task.wait(1) do
-        if AutoRollClover and not isRolling then
+        if AutoRoll and not isRolling then
             task.spawn(function()
-                doRollClover()
+                doRoll()
                 refreshUI()
             end)
         end
     end
 end)
 
-print("[MyHub v0.5] UI muncul. Toggle pakai Activated, jumlah x1/x10/x50.")
+print("[MyHub v0.6] UI muncul. Banner: LIMITED/STANDAR/SEMUA, featured bisa diedit.")
 refreshUI()
