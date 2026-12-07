@@ -1,4 +1,12 @@
--- Anime Pixel Legends - My Hub v0.13 NO KEY - DASHBOARD LANDSCAPE
+-- Anime Pixel Legends - My Hub v0.14 NO KEY - DASHBOARD LANDSCAPE
+-- Baru di v0.14 (laporan user 7 Des 14:39): jumlah kehitung BERLEBIHAN -
+-- 5x roll x1 jadi Langka 145. Penyebab: (1) listener RemoteEvent ikut
+-- menghitung hasil roll, padahal return InvokeServer SUDAH berisi semua
+-- hasil (terbukti di Debug) -> satu hero kehitung 2x; (2) tiap execute
+-- ulang, listener + loop Auto Roll LAMA tidak mati, jadi numpuk dan satu
+-- roll kehitung berkali-kali. Perbaikan: listener DIHAPUS total, loop lama
+-- dimatikan pakai session token, dan penyimpanan riwayat/counter pindah
+-- ke key _G baru supaya hitungan lama yang ngaco tidak kebawa.
 -- Baru di v0.13 (permintaan user 7 Des 14:33): input Catat Manual DIHAPUS -
 -- deteksi otomatis sudah jalan (bukti: Langka 348, Epik 2, Legendaris 1
 -- REDHAIR di screenshot), jadi input manual tidak diperlukan lagi.
@@ -51,7 +59,7 @@
 --   execute ulang. Buat catat Asta yang tadi kelewat.
 -- Tanpa loadstring luar. Copy semua file ini -> paste di Delta -> Execute.
 
-print("[MyHub v0.13] Script mulai di-execute...")
+print("[MyHub v0.14] Script mulai di-execute...")
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -66,7 +74,7 @@ local okFind, rf = pcall(function()
 end)
 if okFind then remotesFolder = rf end
 if remotesFolder then RollRemote = remotesFolder:FindFirstChild("Roll") end
-print("[MyHub v0.13] Roll remote ketemu:", RollRemote ~= nil)
+print("[MyHub v0.14] Roll remote ketemu:", RollRemote ~= nil)
 
 local BannerMode = "limited"
 local FeaturedId = "tempest"
@@ -74,29 +82,25 @@ local FeaturedAuto = false
 local RollAmount = 1
 local AutoRoll = false
 local isRolling = false
-local RollCount = _G.MyHubRollCount or 0
+local RollCount = _G.MyHubRollCountV14 or 0
+-- Token sesi: tiap execute menaikkan ini, loop Auto Roll dari execute
+-- lama akan berhenti sendiri begitu token berubah.
+_G.MyHubSession = (_G.MyHubSession or 0) + 1
+local MySession = _G.MyHubSession
 local LastDebug = "Belum ada roll di sesi ini."
 
-local HistoryTop = _G.MyHubHistoryTop or {}
-local HistoryRest = _G.MyHubHistoryRest or {}
-_G.MyHubHistoryTop = HistoryTop
-_G.MyHubHistoryRest = HistoryRest
--- Migrasi daftar lama (campur) ke atas/bawah
-if _G.MyHubHistory and #HistoryTop == 0 and #HistoryRest == 0 then
-    for _, v in ipairs(_G.MyHubHistory) do
-        if tostring(v):find("Mitos") or tostring(v):find("Legendaris") then
-            table.insert(HistoryTop, v)
-        else
-            table.insert(HistoryRest, v)
-        end
-    end
-    _G.MyHubHistory = nil
-end
+-- Key _G BARU (V14): listener lama dari v0.11-v0.13 masih menulis ke key
+-- lama, jadi tidak bisa lagi mengotori hitungan v0.14. Hitungan mulai
+-- dari 0 yang bersih (angka lama 145 itu hasil hitung ganda, dibuang).
+local HistoryTop = {}
+local HistoryRest = {}
+_G.MyHubHistoryTopV14 = HistoryTop
+_G.MyHubHistoryRestV14 = HistoryRest
 local History = HistoryTop -- kompatibilitas: kode lama yang pakai History = daftar atas
-local MythicCount = _G.MyHubMythicCount or 0
-local LegendaryCount = _G.MyHubLegendCount or 0
-local EpicCount = _G.MyHubEpicCount or 0
-local RareCount = _G.MyHubRareCount or 0
+local MythicCount = 0
+local LegendaryCount = 0
+local EpicCount = 0
+local RareCount = 0
 
 local function normRarity(raw)
     if raw == nil then return nil end
@@ -137,17 +141,17 @@ local function addHistory(name, rarity)
     local nm = tostring(name or "")
     local low = nm:lower()
     if #nm > 35 or low:find("just picked") or low:find("check it") or low:find("before you summon") or low:find("was just") or low:find("new mythic") then
-        print("[MyHub v0.13] Nama ditolak (kalimat pengumuman, bukan hero):", nm)
+        print("[MyHub v0.14] Nama ditolak (kalimat pengumuman, bukan hero):", nm)
         return false
     end
     if rarity == "Mitos" then MythicCount = MythicCount + 1
     elseif rarity == "Legendaris" then LegendaryCount = LegendaryCount + 1
     elseif rarity == "Epik" then EpicCount = EpicCount + 1
     elseif rarity == "Langka" then RareCount = RareCount + 1 end
-    _G.MyHubMythicCount = MythicCount
-    _G.MyHubLegendCount = LegendaryCount
-    _G.MyHubEpicCount = EpicCount
-    _G.MyHubRareCount = RareCount
+    _G.MyHubMythicCountV14 = MythicCount
+    _G.MyHubLegendCountV14 = LegendaryCount
+    _G.MyHubEpicCountV14 = EpicCount
+    _G.MyHubRareCountV14 = RareCount
     if rarity == "Mitos" or rarity == "Legendaris" then
         table.insert(HistoryTop, 1, rarity .. " - " .. tostring(name or "???"))
         if #HistoryTop > 6 then table.remove(HistoryTop) end
@@ -155,7 +159,7 @@ local function addHistory(name, rarity)
         table.insert(HistoryRest, 1, rarity .. " - " .. tostring(name or "???"))
         if #HistoryRest > 6 then table.remove(HistoryRest) end
     end
-    print("[MyHub v0.13] DAPAT " .. rarity .. ": " .. tostring(name))
+    print("[MyHub v0.14] DAPAT " .. rarity .. ": " .. tostring(name))
     return true
 end
 
@@ -236,11 +240,11 @@ local function doRoll()
     isRolling = false
     if ok then
         RollCount = RollCount + 1
-        _G.MyHubRollCount = RollCount
+        _G.MyHubRollCountV14 = RollCount
         local okJ, js = pcall(function() return HttpService:JSONEncode(res) end)
         local raw = okJ and js or tostring(res)
         LastDebug = "Roll #" .. tostring(RollCount) .. ": " .. string.sub(raw, 1, 120)
-        print("[MyHub v0.13] Roll return raw:", raw)
+        print("[MyHub v0.14] Roll return raw:", raw)
         local visited = {}
         local added = 0
         if type(res) == "table" then
@@ -250,39 +254,17 @@ local function doRoll()
             if r then addHistory(res, r) added = 1 end
         end
         if added == 0 then
-            print("[MyHub v0.13] Tidak ada hasil terbaca di return ini. Cek Debug di hub.")
+            print("[MyHub v0.14] Tidak ada hasil terbaca di return ini. Cek Debug di hub.")
         end
     else
         LastDebug = "Roll gagal: " .. tostring(res)
-        print("[MyHub v0.13] Roll gagal:", tostring(res))
+        print("[MyHub v0.14] Roll gagal:", tostring(res))
     end
     return ok
 end
 
--- Listener RemoteEvent: tangkap hasil summon yang dikirim lewat event,
--- bukan lewat return InvokeServer.
-local function hookRemoteEvents()
-    if not remotesFolder then return end
-    pcall(function()
-        for _, rem in pairs(remotesFolder:GetDescendants()) do
-            if rem:IsA("RemoteEvent") then
-                rem.OnClientEvent:Connect(function(...)
-                    local args = {...}
-                    for _, a in ipairs(args) do
-                        if type(a) == "table" then
-                            local visited = {}
-                            scanForHeroes(a, 0, visited)
-                        end
-                    end
-                end)
-            end
-        end
-    end)
-    print("[MyHub v0.13] Listener RemoteEvent dipasang.")
-end
-
 local function scanFeatured()
-    print("[MyHub v0.13] Scan featured standar...")
+    print("[MyHub v0.14] Scan featured standar...")
     pcall(function()
         local found = 0
         for _, v in pairs(ReplicatedStorage:GetDescendants()) do
@@ -296,7 +278,7 @@ local function scanFeatured()
             end
         end
     end)
-    print("[MyHub v0.13] Scan selesai.")
+    print("[MyHub v0.14] Scan selesai.")
 end
 
 -- ===== UI NATIVE v0.11: DASHBOARD LANDSCAPE =====
@@ -312,15 +294,15 @@ local function getGuiParent()
 end
 
 local parent = getGuiParent()
-for _, n in ipairs({"MyHubV05", "MyHubV04", "MyHubV06", "MyHubV07", "MyHubV08", "MyHubV09", "MyHubV10", "MyHubV11", "MyHubV12"}) do
+for _, n in ipairs({"MyHubV05", "MyHubV04", "MyHubV06", "MyHubV07", "MyHubV08", "MyHubV09", "MyHubV10", "MyHubV11", "MyHubV12", "MyHubV13"}) do
     local o = parent:FindFirstChild(n)
     if o then o:Destroy() end
 end
-local old = parent:FindFirstChild("MyHubV13")
+local old = parent:FindFirstChild("MyHubV14")
 if old then old:Destroy() end
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "MyHubV13"
+gui.Name = "MyHubV14"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -378,7 +360,7 @@ local verBadge = Instance.new("TextLabel")
 verBadge.Size = UDim2.new(0, 92, 0, 22)
 verBadge.Position = UDim2.new(0, 330, 0, 12)
 verBadge.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
-verBadge.Text = "v0.13 • NO KEY"
+verBadge.Text = "v0.14 • NO KEY"
 verBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
 verBadge.TextSize = 11
 verBadge.Font = Enum.Font.GothamBold
@@ -713,7 +695,7 @@ local function setAuto(v)
     if toggleLock then return end
     toggleLock = true
     AutoRoll = v
-    print("[MyHub v0.13] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
+    print("[MyHub v0.14] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
     refreshUI()
     task.delay(0.3, function() toggleLock = false end)
 end
@@ -751,14 +733,14 @@ updateBtn.Activated:Connect(function()
     FeaturedId = ""
     featBox.Text = "AUTO"
     scanFeatured()
-    print("[MyHub v0.13] Update Banner: STANDAR AUTO.")
+    print("[MyHub v0.14] Update Banner: STANDAR AUTO.")
     refreshUI()
 end)
 
 onceBtn.Activated:Connect(function()
     task.spawn(function()
         local ok = doRoll()
-        print("[MyHub v0.13] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
+        print("[MyHub v0.14] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
         refreshUI()
     end)
 end)
@@ -770,11 +752,11 @@ clearBtn.Activated:Connect(function()
     LegendaryCount = 0
     EpicCount = 0
     RareCount = 0
-    _G.MyHubMythicCount = 0
-    _G.MyHubLegendCount = 0
-    _G.MyHubEpicCount = 0
-    _G.MyHubRareCount = 0
-    print("[MyHub v0.13] Riwayat gacha dihapus.")
+    _G.MyHubMythicCountV14 = 0
+    _G.MyHubLegendCountV14 = 0
+    _G.MyHubEpicCountV14 = 0
+    _G.MyHubRareCountV14 = 0
+    print("[MyHub v0.14] Riwayat gacha dihapus.")
     refreshUI()
 end)
 
@@ -803,10 +785,9 @@ UserInputService.InputChanged:Connect(function(input)
     end
 end)
 
-hookRemoteEvents()
-
 task.spawn(function()
     while task.wait(2) do
+        if MySession ~= _G.MyHubSession then break end
         if AutoRoll and not isRolling then
             task.spawn(function()
                 doRoll()
@@ -816,5 +797,5 @@ task.spawn(function()
     end
 end)
 
-print("[MyHub v0.13] UI muncul. Dashboard landscape, Mitos/Legendaris di-pin di atas.")
+print("[MyHub v0.14] UI muncul. Dashboard landscape, Mitos/Legendaris di-pin di atas.")
 refreshUI()
