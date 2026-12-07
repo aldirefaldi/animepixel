@@ -1,4 +1,9 @@
--- Anime Pixel Legends - My Hub v0.12 NO KEY - DASHBOARD LANDSCAPE
+-- Anime Pixel Legends - My Hub v0.13 NO KEY - DASHBOARD LANDSCAPE
+-- Baru di v0.13 (permintaan user 7 Des 14:33): input Catat Manual DIHAPUS -
+-- deteksi otomatis sudah jalan (bukti: Langka 348, Epik 2, Legendaris 1
+-- REDHAIR di screenshot), jadi input manual tidak diperlukan lagi.
+-- Kotak Hasil Gacha diperbesar mengisi ruang bekas input manual.
+-- Perbaiki juga badge versi: v0.12 kemarin salah tulis masih "v0.11".
 -- Baru di v0.12 (laporan user 7 Des 12:47, dari Debug di screenshot):
 -- Return Roll ternyata {ok=true, results={{stars=0, key="sand", evo=false,
 -- refund=20, new=false}, ...}} - nama hero ada di field "key", BUKAN
@@ -46,7 +51,7 @@
 --   execute ulang. Buat catat Asta yang tadi kelewat.
 -- Tanpa loadstring luar. Copy semua file ini -> paste di Delta -> Execute.
 
-print("[MyHub v0.12] Script mulai di-execute...")
+print("[MyHub v0.13] Script mulai di-execute...")
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -61,7 +66,7 @@ local okFind, rf = pcall(function()
 end)
 if okFind then remotesFolder = rf end
 if remotesFolder then RollRemote = remotesFolder:FindFirstChild("Roll") end
-print("[MyHub v0.12] Roll remote ketemu:", RollRemote ~= nil)
+print("[MyHub v0.13] Roll remote ketemu:", RollRemote ~= nil)
 
 local BannerMode = "limited"
 local FeaturedId = "tempest"
@@ -132,7 +137,7 @@ local function addHistory(name, rarity)
     local nm = tostring(name or "")
     local low = nm:lower()
     if #nm > 35 or low:find("just picked") or low:find("check it") or low:find("before you summon") or low:find("was just") or low:find("new mythic") then
-        print("[MyHub v0.12] Nama ditolak (kalimat pengumuman, bukan hero):", nm)
+        print("[MyHub v0.13] Nama ditolak (kalimat pengumuman, bukan hero):", nm)
         return false
     end
     if rarity == "Mitos" then MythicCount = MythicCount + 1
@@ -150,7 +155,7 @@ local function addHistory(name, rarity)
         table.insert(HistoryRest, 1, rarity .. " - " .. tostring(name or "???"))
         if #HistoryRest > 6 then table.remove(HistoryRest) end
     end
-    print("[MyHub v0.12] DAPAT " .. rarity .. ": " .. tostring(name))
+    print("[MyHub v0.13] DAPAT " .. rarity .. ": " .. tostring(name))
     return true
 end
 
@@ -235,7 +240,7 @@ local function doRoll()
         local okJ, js = pcall(function() return HttpService:JSONEncode(res) end)
         local raw = okJ and js or tostring(res)
         LastDebug = "Roll #" .. tostring(RollCount) .. ": " .. string.sub(raw, 1, 120)
-        print("[MyHub v0.12] Roll return raw:", raw)
+        print("[MyHub v0.13] Roll return raw:", raw)
         local visited = {}
         local added = 0
         if type(res) == "table" then
@@ -245,11 +250,11 @@ local function doRoll()
             if r then addHistory(res, r) added = 1 end
         end
         if added == 0 then
-            print("[MyHub v0.12] Tidak ada hasil terbaca di return ini. Cek Debug di hub.")
+            print("[MyHub v0.13] Tidak ada hasil terbaca di return ini. Cek Debug di hub.")
         end
     else
         LastDebug = "Roll gagal: " .. tostring(res)
-        print("[MyHub v0.12] Roll gagal:", tostring(res))
+        print("[MyHub v0.13] Roll gagal:", tostring(res))
     end
     return ok
 end
@@ -273,11 +278,11 @@ local function hookRemoteEvents()
             end
         end
     end)
-    print("[MyHub v0.12] Listener RemoteEvent dipasang.")
+    print("[MyHub v0.13] Listener RemoteEvent dipasang.")
 end
 
 local function scanFeatured()
-    print("[MyHub v0.12] Scan featured standar...")
+    print("[MyHub v0.13] Scan featured standar...")
     pcall(function()
         local found = 0
         for _, v in pairs(ReplicatedStorage:GetDescendants()) do
@@ -291,7 +296,7 @@ local function scanFeatured()
             end
         end
     end)
-    print("[MyHub v0.12] Scan selesai.")
+    print("[MyHub v0.13] Scan selesai.")
 end
 
 -- ===== UI NATIVE v0.11: DASHBOARD LANDSCAPE =====
@@ -307,15 +312,15 @@ local function getGuiParent()
 end
 
 local parent = getGuiParent()
-for _, n in ipairs({"MyHubV05", "MyHubV04", "MyHubV06", "MyHubV07", "MyHubV08", "MyHubV09", "MyHubV10", "MyHubV11"}) do
+for _, n in ipairs({"MyHubV05", "MyHubV04", "MyHubV06", "MyHubV07", "MyHubV08", "MyHubV09", "MyHubV10", "MyHubV11", "MyHubV12"}) do
     local o = parent:FindFirstChild(n)
     if o then o:Destroy() end
 end
-local old = parent:FindFirstChild("MyHubV12")
+local old = parent:FindFirstChild("MyHubV13")
 if old then old:Destroy() end
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "MyHubV12"
+gui.Name = "MyHubV13"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -373,7 +378,7 @@ local verBadge = Instance.new("TextLabel")
 verBadge.Size = UDim2.new(0, 92, 0, 22)
 verBadge.Position = UDim2.new(0, 330, 0, 12)
 verBadge.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
-verBadge.Text = "v0.11 • NO KEY"
+verBadge.Text = "v0.13 • NO KEY"
 verBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
 verBadge.TextSize = 11
 verBadge.Font = Enum.Font.GothamBold
@@ -610,7 +615,7 @@ histTitle.TextSize = 1
 histTitle.Parent = rightPanel
 
 local histBox = Instance.new("TextLabel")
-histBox.Size = UDim2.new(0, 286, 0, 96)
+histBox.Size = UDim2.new(0, 286, 0, 170)
 histBox.Position = UDim2.new(0, 12, 0, 82)
 histBox.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
 histBox.Text = "Belum ada Mitos/Legendaris di sesi ini."
@@ -625,7 +630,7 @@ Instance.new("UICorner", histBox).CornerRadius = UDim.new(0, 8)
 
 local debugLabel = Instance.new("TextLabel")
 debugLabel.Size = UDim2.new(0, 286, 0, 22)
-debugLabel.Position = UDim2.new(0, 12, 0, 182)
+debugLabel.Position = UDim2.new(0, 12, 0, 258)
 debugLabel.BackgroundTransparency = 1
 debugLabel.Text = "Debug terakhir: belum ada roll."
 debugLabel.TextColor3 = Color3.fromRGB(148, 163, 184)
@@ -635,41 +640,6 @@ debugLabel.TextXAlignment = Enum.TextXAlignment.Left
 debugLabel.TextYAlignment = Enum.TextYAlignment.Top
 debugLabel.TextWrapped = true
 debugLabel.Parent = rightPanel
-
-sectionLabel(rightPanel, "CATAT MANUAL", 12, 208)
-
-local manualBox = Instance.new("TextBox")
-manualBox.Size = UDim2.new(0, 286, 0, 26)
-manualBox.Position = UDim2.new(0, 12, 0, 224)
-manualBox.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-manualBox.PlaceholderText = "Nama hero manual, misal ANTI-MAGIC SWORDSMAN"
-manualBox.Text = ""
-manualBox.TextColor3 = Color3.fromRGB(0, 0, 0)
-manualBox.TextSize = 12
-manualBox.Font = Enum.Font.Gotham
-manualBox.ClearTextOnFocus = false
-manualBox.Parent = rightPanel
-Instance.new("UICorner", manualBox).CornerRadius = UDim.new(0, 8)
-
-local manualBtns = {}
-for i, mb in ipairs({
-    {rar="Mitos", text="+ Mitos", color=Color3.fromRGB(168, 85, 247), tc=Color3.fromRGB(255, 255, 255)},
-    {rar="Legendaris", text="+ Leg.", color=Color3.fromRGB(245, 158, 11), tc=Color3.fromRGB(0, 0, 0)},
-    {rar="Epik", text="+ Epik", color=Color3.fromRGB(139, 92, 246), tc=Color3.fromRGB(255, 255, 255)},
-    {rar="Langka", text="+ Langka", color=Color3.fromRGB(59, 130, 246), tc=Color3.fromRGB(255, 255, 255)},
-}) do
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(0, 66, 0, 28)
-    b.Position = UDim2.new(0, 12 + (i - 1) * 74, 0, 256)
-    b.BackgroundColor3 = mb.color
-    b.Text = mb.text
-    b.TextColor3 = mb.tc
-    b.TextSize = 12
-    b.Font = Enum.Font.GothamBold
-    b.Parent = rightPanel
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
-    manualBtns[mb.rar] = b
-end
 
 local function bannerName()
     if BannerMode == "limited" then return "LIMITED (Clover)"
@@ -743,7 +713,7 @@ local function setAuto(v)
     if toggleLock then return end
     toggleLock = true
     AutoRoll = v
-    print("[MyHub v0.12] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
+    print("[MyHub v0.13] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
     refreshUI()
     task.delay(0.3, function() toggleLock = false end)
 end
@@ -781,28 +751,17 @@ updateBtn.Activated:Connect(function()
     FeaturedId = ""
     featBox.Text = "AUTO"
     scanFeatured()
-    print("[MyHub v0.12] Update Banner: STANDAR AUTO.")
+    print("[MyHub v0.13] Update Banner: STANDAR AUTO.")
     refreshUI()
 end)
 
 onceBtn.Activated:Connect(function()
     task.spawn(function()
         local ok = doRoll()
-        print("[MyHub v0.12] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
+        print("[MyHub v0.13] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
         refreshUI()
     end)
 end)
-
-for rar, b in pairs(manualBtns) do
-    b.Activated:Connect(function()
-        local t = tostring(manualBox.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
-        if t ~= "" then
-            addHistory(t, rar)
-            manualBox.Text = ""
-            refreshUI()
-        end
-    end)
-end
 
 clearBtn.Activated:Connect(function()
     table.clear(HistoryTop)
@@ -815,7 +774,7 @@ clearBtn.Activated:Connect(function()
     _G.MyHubLegendCount = 0
     _G.MyHubEpicCount = 0
     _G.MyHubRareCount = 0
-    print("[MyHub v0.12] Riwayat gacha dihapus.")
+    print("[MyHub v0.13] Riwayat gacha dihapus.")
     refreshUI()
 end)
 
@@ -857,5 +816,5 @@ task.spawn(function()
     end
 end)
 
-print("[MyHub v0.12] UI muncul. Dashboard landscape, Mitos/Legendaris di-pin di atas.")
+print("[MyHub v0.13] UI muncul. Dashboard landscape, Mitos/Legendaris di-pin di atas.")
 refreshUI()
