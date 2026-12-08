@@ -1,4 +1,10 @@
--- Anime Pixel Legends - My Hub v0.33 NO KEY - DASHBOARD LANDSCAPE
+-- Anime Pixel Legends - My Hub v0.34 NO KEY - DASHBOARD LANDSCAPE
+-- Baru di v0.34 (keluhan user 9 Des 00:16: UI kepenuhan + bid sering
+-- gagal "The top bid changed"): skala responsif mengikuti layar,
+-- tombol minimize/close lebih besar, drag dari header/sidebar,
+-- minimize tetap di posisi, tabel lelang lebih ringkas. Bid sekarang
+-- "look" dulu buat cur segar lalu langsung bid, retry 3x kalau cur
+-- berubah di tengah jalan.
 -- Baru di v0.33 (aturan user 8 Des 23:53): auto bid global = semua
 -- item page 1 Mythic ke atas (r>=5), cur di bawah Batas Harga, sisa
 -- <= 1 menit; di-outbid bid lagi sampai Batas Harga. Tabel utama 7
@@ -204,7 +210,7 @@
 --   execute ulang. Buat catat Asta yang tadi kelewat.
 -- Tanpa loadstring luar. Copy semua file ini -> paste di Delta -> Execute.
 
-print("[MyHub v0.33] Script mulai di-execute...")
+print("[MyHub v0.34] Script mulai di-execute...")
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -219,7 +225,7 @@ local okFind, rf = pcall(function()
 end)
 if okFind then remotesFolder = rf end
 if remotesFolder then RollRemote = remotesFolder:FindFirstChild("Roll") end
-print("[MyHub v0.33] Roll remote ketemu:", RollRemote ~= nil)
+print("[MyHub v0.34] Roll remote ketemu:", RollRemote ~= nil)
 
 local BannerMode = "limited"
 local FeaturedId = "tempest"
@@ -286,7 +292,7 @@ local function addHistory(name, rarity)
     local nm = tostring(name or "")
     local low = nm:lower()
     if #nm > 35 or low:find("just picked") or low:find("check it") or low:find("before you summon") or low:find("was just") or low:find("new mythic") then
-        print("[MyHub v0.33] Nama ditolak (kalimat pengumuman, bukan hero):", nm)
+        print("[MyHub v0.34] Nama ditolak (kalimat pengumuman, bukan hero):", nm)
         return false
     end
     if rarity == "Mitos" then MythicCount = MythicCount + 1
@@ -304,7 +310,7 @@ local function addHistory(name, rarity)
         table.insert(HistoryRest, 1, rarity .. " - " .. tostring(name or "???"))
         if #HistoryRest > 6 then table.remove(HistoryRest) end
     end
-    print("[MyHub v0.33] DAPAT " .. rarity .. ": " .. tostring(name))
+    print("[MyHub v0.34] DAPAT " .. rarity .. ": " .. tostring(name))
     return true
 end
 
@@ -389,7 +395,7 @@ local function doRoll()
         local okJ, js = pcall(function() return HttpService:JSONEncode(res) end)
         local raw = okJ and js or tostring(res)
         LastDebug = "Roll #" .. tostring(RollCount) .. ": " .. string.sub(raw, 1, 120)
-        print("[MyHub v0.33] Roll return raw:", raw)
+        print("[MyHub v0.34] Roll return raw:", raw)
         local visited = {}
         local added = 0
         if type(res) == "table" then
@@ -399,17 +405,17 @@ local function doRoll()
             if r then addHistory(res, r) added = 1 end
         end
         if added == 0 then
-            print("[MyHub v0.33] Tidak ada hasil terbaca di return ini. Cek Debug di hub.")
+            print("[MyHub v0.34] Tidak ada hasil terbaca di return ini. Cek Debug di hub.")
         end
     else
         LastDebug = "Roll gagal: " .. tostring(res)
-        print("[MyHub v0.33] Roll gagal:", tostring(res))
+        print("[MyHub v0.34] Roll gagal:", tostring(res))
     end
     return ok
 end
 
 local function scanFeatured()
-    print("[MyHub v0.33] Scan featured standar...")
+    print("[MyHub v0.34] Scan featured standar...")
     pcall(function()
         local found = 0
         for _, v in pairs(ReplicatedStorage:GetDescendants()) do
@@ -423,7 +429,7 @@ local function scanFeatured()
             end
         end
     end)
-    print("[MyHub v0.33] Scan selesai.")
+    print("[MyHub v0.34] Scan selesai.")
 end
 
 -- ===== UI NATIVE v0.11: DASHBOARD LANDSCAPE =====
@@ -439,15 +445,15 @@ local function getGuiParent()
 end
 
 local parent = getGuiParent()
-for _, n in ipairs({"MyHubV05", "MyHubV04", "MyHubV06", "MyHubV07", "MyHubV08", "MyHubV09", "MyHubV10", "MyHubV11", "MyHubV12", "MyHubV13", "MyHubV14", "MyHubV15", "MyHubV16", "MyHubV17", "MyHubV18", "MyHubV19", "MyHubV20", "MyHubV21", "MyHubV22", "MyHubV23", "MyHubV24", "MyHubV25", "MyHubV26", "MyHubV27", "MyHubV28", "MyHubV29", "MyHubV30", "MyHubV31", "MyHubV32"}) do
+for _, n in ipairs({"MyHubV05", "MyHubV04", "MyHubV06", "MyHubV07", "MyHubV08", "MyHubV09", "MyHubV10", "MyHubV11", "MyHubV12", "MyHubV13", "MyHubV14", "MyHubV15", "MyHubV16", "MyHubV17", "MyHubV18", "MyHubV19", "MyHubV20", "MyHubV21", "MyHubV22", "MyHubV23", "MyHubV24", "MyHubV25", "MyHubV26", "MyHubV27", "MyHubV28", "MyHubV29", "MyHubV30", "MyHubV31", "MyHubV32", "MyHubV33"}) do
     local o = parent:FindFirstChild(n)
     if o then o:Destroy() end
 end
-local old = parent:FindFirstChild("MyHubV33")
+local old = parent:FindFirstChild("MyHubV34")
 if old then old:Destroy() end
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "MyHubV33"
+gui.Name = "MyHubV34"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -467,11 +473,29 @@ Instance.new("UICorner", floatBtn).CornerRadius = UDim.new(0, 28)
 
 local frame = Instance.new("Frame")
 frame.Size = UDim2.new(0, 820, 0, 572)
-frame.Position = UDim2.new(0.5, -410, 0.5, -286)
+frame.AnchorPoint = Vector2.new(0.5, 0.5)
+frame.Position = UDim2.new(0.5, 0, 0.5, 0)
 frame.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
 frame.BorderSizePixel = 0
 frame.Parent = gui
 Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 14)
+
+-- Skala responsif (v0.34): hub mengecil mengikuti layar HP biar muat
+-- semua dengan margin (tidak mepet tepi, gampang digeser/minimize/close).
+local HubScale = 1
+local frameScale = Instance.new("UIScale")
+frameScale.Parent = frame
+local function fitScale()
+    local cam = workspace.CurrentCamera
+    local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+    HubScale = math.min(1, (vp.X - 24) / 820, (vp.Y - 24) / 572)
+    if HubScale < 0.55 then HubScale = 0.55 end
+    frameScale.Scale = HubScale
+end
+fitScale()
+if workspace.CurrentCamera then
+    workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitScale)
+end
 
 -- Header bar
 local header = Instance.new("Frame")
@@ -505,7 +529,7 @@ local verBadge = Instance.new("TextLabel")
 verBadge.Size = UDim2.new(0, 92, 0, 22)
 verBadge.Position = UDim2.new(0, 410, 0, 12)
 verBadge.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
-verBadge.Text = "v0.33 • NO KEY"
+verBadge.Text = "v0.34 • NO KEY"
 verBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
 verBadge.TextSize = 11
 verBadge.Font = Enum.Font.GothamBold
@@ -513,7 +537,7 @@ verBadge.Parent = header
 Instance.new("UICorner", verBadge).CornerRadius = UDim.new(0, 11)
 
 local statusLabel = Instance.new("TextLabel")
-statusLabel.Size = UDim2.new(0, 150, 0, 22)
+statusLabel.Size = UDim2.new(0, 132, 0, 22)
 statusLabel.Position = UDim2.new(0, 590, 0, 12)
 statusLabel.BackgroundColor3 = Color3.fromRGB(20, 83, 45)
 statusLabel.Text = "● Roll: ketemu"
@@ -524,8 +548,8 @@ statusLabel.Parent = header
 Instance.new("UICorner", statusLabel).CornerRadius = UDim.new(0, 11)
 
 local closeBtn = Instance.new("TextButton")
-closeBtn.Size = UDim2.new(0, 30, 0, 30)
-closeBtn.Position = UDim2.new(0, 778, 0, 8)
+closeBtn.Size = UDim2.new(0, 38, 0, 38)
+closeBtn.Position = UDim2.new(0, 774, 0, 4)
 closeBtn.BackgroundColor3 = Color3.fromRGB(220, 38, 38)
 closeBtn.Text = "X"
 closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -535,8 +559,8 @@ closeBtn.Parent = header
 Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 8)
 
 local minBtn = Instance.new("TextButton")
-minBtn.Size = UDim2.new(0, 30, 0, 30)
-minBtn.Position = UDim2.new(0, 744, 0, 8)
+minBtn.Size = UDim2.new(0, 38, 0, 38)
+minBtn.Position = UDim2.new(0, 730, 0, 4)
 minBtn.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
 minBtn.Text = "-"
 minBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -890,7 +914,7 @@ local CrestBulkTotal = 0
 local CrestBulkDone = 0
 local CrestBulkMythic = 0
 local CrestBulkToken = 0
-print("[MyHub v0.33] Crest remote ketemu:", crestRemote ~= nil)
+print("[MyHub v0.34] Crest remote ketemu:", crestRemote ~= nil)
 
 local crestLabel = Instance.new("TextLabel")
 crestLabel.Size = UDim2.new(0, 286, 0, 14)
@@ -966,12 +990,12 @@ crestHint.Parent = crestPanel
 
 local function doCrestRoll()
     if not crestRemote then
-        print("[MyHub v0.33] Crest remote tidak ketemu.")
+        print("[MyHub v0.34] Crest remote tidak ketemu.")
         return
     end
     local hero = crestBox.Text ~= "" and string.lower(crestBox.Text) or "antimagic"
     local ok, res = pcall(function() return crestRemote:InvokeServer("roll", hero) end)
-    print("[MyHub v0.33] Crest roll (" .. hero .. ") ->", fullRes(res))
+    print("[MyHub v0.34] Crest roll (" .. hero .. ") ->", fullRes(res))
     crestStatusLabel.Text = "Crest (" .. hero .. "): " .. string.sub(fullRes(res), 1, 120)
 end
 crestRollBtn.Activated:Connect(function() doCrestRoll() end)
@@ -980,11 +1004,11 @@ crestAutoBtn.Activated:Connect(function()
     if CrestAuto and CrestBulkRunning then
         CrestBulkRunning = false
         CrestBulkToken = CrestBulkToken + 1
-        print("[MyHub v0.33] Bulk Crest dihentikan (Auto Crest dinyalakan).")
+        print("[MyHub v0.34] Bulk Crest dihentikan (Auto Crest dinyalakan).")
     end
     crestAutoBtn.Text = CrestAuto and "Auto: ON" or "Auto: OFF"
     crestAutoBtn.BackgroundColor3 = CrestAuto and Color3.fromRGB(22, 163, 74) or Color3.fromRGB(51, 65, 85)
-    print("[MyHub v0.33] Auto Crest:", CrestAuto)
+    print("[MyHub v0.34] Auto Crest:", CrestAuto)
 end)
 
 -- BULK CREST (v0.25): tiruan gamepass 'Gulungan Lambang Instan'.
@@ -1016,16 +1040,16 @@ local function stopCrestBulk(reason)
     CrestBulkRunning = false
     CrestBulkToken = CrestBulkToken + 1
     refreshCrestBulkUI()
-    print("[MyHub v0.33] Bulk Crest berhenti (" .. (reason or "manual") .. "): " .. CrestBulkDone .. "/" .. CrestBulkTotal)
+    print("[MyHub v0.34] Bulk Crest berhenti (" .. (reason or "manual") .. "): " .. CrestBulkDone .. "/" .. CrestBulkTotal)
 end
 
 local function startCrestBulk(n)
     if CrestBulkRunning then
-        print("[MyHub v0.33] Bulk Crest sudah jalan, STOP dulu.")
+        print("[MyHub v0.34] Bulk Crest sudah jalan, STOP dulu.")
         return
     end
     if not crestRemote then
-        print("[MyHub v0.33] Crest remote tidak ketemu.")
+        print("[MyHub v0.34] Crest remote tidak ketemu.")
         return
     end
     if CrestAuto then
@@ -1040,7 +1064,7 @@ local function startCrestBulk(n)
     CrestBulkToken = CrestBulkToken + 1
     local myToken = CrestBulkToken
     refreshCrestBulkUI()
-    print("[MyHub v0.33] Bulk Crest mulai: " .. n .. "x")
+    print("[MyHub v0.34] Bulk Crest mulai: " .. n .. "x")
     task.spawn(function()
         local fails = 0
         local hero = crestBox.Text ~= "" and string.lower(crestBox.Text) or "antimagic"
@@ -1054,13 +1078,13 @@ local function startCrestBulk(n)
                     local low = string.lower(fullRes(res))
                     if string.find(low, "mythic", 1, true) then
                         CrestBulkMythic = CrestBulkMythic + 1
-                        print("[MyHub v0.33] Crest bulk: ada 'mythic' di roll ke-" .. CrestBulkDone .. ": " .. fullRes(res))
+                        print("[MyHub v0.34] Crest bulk: ada 'mythic' di roll ke-" .. CrestBulkDone .. ": " .. fullRes(res))
                     end
                     crestStatusLabel.Text = "Bulk Crest: " .. CrestBulkDone .. "/" .. CrestBulkTotal .. " - Mythic? " .. CrestBulkMythic
                     task.wait(0.5)
                 else
                     fails = fails + 1
-                    print("[MyHub v0.33] Crest bulk ditolak server (" .. fails .. "x): " .. fullRes(res))
+                    print("[MyHub v0.34] Crest bulk ditolak server (" .. fails .. "x): " .. fullRes(res))
                     if fails >= 3 then
                         crestStatusLabel.Text = "Bulk Crest STOP: server menolak 3x (" .. CrestBulkDone .. "/" .. CrestBulkTotal .. ")."
                         break
@@ -1069,7 +1093,7 @@ local function startCrestBulk(n)
                 end
             else
                 fails = fails + 1
-                print("[MyHub v0.33] Crest bulk gagal panggil (" .. fails .. "x): " .. tostring(res))
+                print("[MyHub v0.34] Crest bulk gagal panggil (" .. fails .. "x): " .. tostring(res))
                 if fails >= 3 then
                     crestStatusLabel.Text = "Bulk Crest STOP: gagal 3x (" .. CrestBulkDone .. "/" .. CrestBulkTotal .. ")."
                     break
@@ -1082,7 +1106,7 @@ local function startCrestBulk(n)
         if CrestBulkDone >= CrestBulkTotal then
             crestStatusLabel.Text = "Bulk Crest selesai: " .. CrestBulkDone .. "/" .. CrestBulkTotal .. " - Mythic? " .. CrestBulkMythic
         end
-        print("[MyHub v0.33] Bulk Crest selesai: " .. CrestBulkDone .. "/" .. CrestBulkTotal .. " - Mythic? " .. CrestBulkMythic)
+        print("[MyHub v0.34] Bulk Crest selesai: " .. CrestBulkDone .. "/" .. CrestBulkTotal .. " - Mythic? " .. CrestBulkMythic)
     end)
 end
 
@@ -1105,7 +1129,7 @@ local BidMinRarity = 5 -- rarity minimum auto bid global (Mythic ke atas)
 local BidRaise = 0.10
 local AuctionRemote = remotesFolder and remotesFolder:FindFirstChild("Auction") or nil
 local BidRemote = AuctionRemote
-print("[MyHub v0.33] Auction remote ketemu:", BidRemote ~= nil)
+print("[MyHub v0.34] Auction remote ketemu:", BidRemote ~= nil)
 
 local bidBar = Instance.new("Frame")
 bidBar.Size = UDim2.new(0, 636, 0, 72)
@@ -1178,7 +1202,7 @@ local function makeRaiseBtn(text, pct, x)
         for p2, btn in pairs(bidRaiseBtns) do
             btn.BackgroundColor3 = (p2 == pct) and Color3.fromRGB(22, 163, 74) or Color3.fromRGB(51, 65, 85)
         end
-        print("[MyHub v0.33] Bid raise:", pct)
+        print("[MyHub v0.34] Bid raise:", pct)
     end)
     bidRaiseBtns[pct] = b
     return b
@@ -1271,17 +1295,95 @@ local function parseAuctionList(res)
     return out
 end
 
-local function bidAmountFor(it)
+local function amountFrom(cur, nextBid)
     local amount
-    if BidRaise <= 0.10 and it.nextBid then
-        amount = it.nextBid
+    if BidRaise <= 0.10 and nextBid then
+        amount = nextBid
     else
-        amount = math.ceil(it.topBid * (1 + BidRaise))
+        amount = math.ceil(cur * (1 + BidRaise))
     end
-    if amount > BidMaxPrice and it.nextBid and it.nextBid <= BidMaxPrice then
-        amount = it.nextBid
+    if amount > BidMaxPrice and nextBid and nextBid <= BidMaxPrice then
+        amount = nextBid
+    end
+    if amount <= cur then
+        amount = nextBid or (cur + 1)
     end
     return amount
+end
+
+-- Return "look" belum diketahui bentuknya: cari cur/next di level atas
+-- atau satu level di dalam (item/listing/data/auction).
+local function parseLook(res)
+    if type(res) ~= "table" then return nil end
+    local function grab(t)
+        if type(t) == "table" and (t.cur ~= nil or t.next ~= nil) then
+            return {
+                topBid = tonumber(t.cur),
+                nextBid = tonumber(t.next),
+                topBidder = type(t.n) == "string" and t.n or nil,
+            }
+        end
+        return nil
+    end
+    local r = grab(res)
+    if r then return r end
+    for _, k in ipairs({"item", "listing", "data", "auction"}) do
+        r = grab(res[k])
+        if r then return r end
+    end
+    if type(res.list) == "table" then return grab(res.list[1]) end
+    return nil
+end
+
+-- Bid satu item: tunggu cooldown, "look" buat cur segar, langsung bid.
+-- Server menolak kalau cur berubah ("The top bid changed") -> look lagi
+-- dan coba lagi, maks 3x. Return: "ok"/"wait"/"fail"/"mine"/"cap", amount.
+local function tryBid(it)
+    for attempt = 1, 3 do
+        local gap = 1.2 - (os.clock() - BidLastBidClock)
+        if gap > 0 then task.wait(gap) end
+        local cur, nextBid, topBidder = it.topBid, it.nextBid, it.topBidder
+        local okL, resL = pcall(function()
+            return BidRemote:InvokeServer("look", it.id)
+        end)
+        if okL then
+            local fresh = parseLook(resL)
+            if fresh then
+                if fresh.topBid then cur = fresh.topBid end
+                if fresh.nextBid then nextBid = fresh.nextBid end
+                if fresh.topBidder then topBidder = fresh.topBidder end
+            else
+                print("[MyHub v0.34] Look return belum dikenal:", fullRes(resL))
+            end
+        end
+        if topBidder == LocalPlayer.Name then return "mine" end
+        if cur >= BidMaxPrice then return "cap" end
+        local amount = amountFrom(cur, nextBid)
+        if amount > BidMaxPrice or amount <= cur then return "cap" end
+        local okB, resB = pcall(function()
+            return BidRemote:InvokeServer("bid", it.id, amount)
+        end)
+        BidLastBidClock = os.clock()
+        print("[MyHub v0.34] Bid", amount, "ke", gearName(it), "(cur", cur, ") ->", fullRes(resB))
+        local bOk, bMsg = true, ""
+        if okB then bOk, bMsg = respInfo(resB) else bOk, bMsg = false, tostring(resB) end
+        if bOk then
+            BidLastById[it.id] = amount
+            BidMine[it.id] = {name = gearName(it), amount = amount, topBid = amount, endsIn = it.endsIn, state = "TERTINGGI", gone = 0}
+            return "ok", amount
+        end
+        local low = string.lower(bMsg)
+        if string.find(low, "wait", 1, true) then
+            bidStatusLabel.Text = "Bid GAGAL (" .. gearName(it) .. "): " .. bMsg
+            return "wait"
+        elseif string.find(low, "changed", 1, true) and attempt < 3 then
+            -- cur berubah di tengah jalan: look lagi, coba lagi
+        else
+            bidStatusLabel.Text = "Bid GAGAL (" .. gearName(it) .. "): " .. bMsg
+            return "fail"
+        end
+    end
+    return "fail"
 end
 
 local function browseOnce()
@@ -1293,7 +1395,7 @@ end
 
 -- Panel tabel lelang
 local bidTablePanel = Instance.new("Frame")
-bidTablePanel.Size = UDim2.new(0, 636, 0, 292)
+bidTablePanel.Size = UDim2.new(0, 636, 0, 268)
 bidTablePanel.Position = UDim2.new(0, 12, 0, 96)
 bidTablePanel.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
 bidTablePanel.BorderSizePixel = 0
@@ -1344,8 +1446,8 @@ local bidRows = {}
 for i = 1, 7 do
     local idx = i
     local rowFrame = Instance.new("Frame")
-    rowFrame.Size = UDim2.new(0, 612, 0, 27)
-    rowFrame.Position = UDim2.new(0, 12, 0, 62 + (idx - 1) * 29)
+    rowFrame.Size = UDim2.new(0, 612, 0, 24)
+    rowFrame.Position = UDim2.new(0, 12, 0, 62 + (idx - 1) * 26)
     rowFrame.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
     rowFrame.BorderSizePixel = 0
     rowFrame.Visible = false
@@ -1353,7 +1455,7 @@ for i = 1, 7 do
     Instance.new("UICorner", rowFrame).CornerRadius = UDim.new(0, 6)
 
     local nameLabel = Instance.new("TextLabel")
-    nameLabel.Size = UDim2.new(0, 242, 0, 27)
+    nameLabel.Size = UDim2.new(0, 242, 0, 24)
     nameLabel.Position = UDim2.new(0, 8, 0, 0)
     nameLabel.BackgroundTransparency = 1
     nameLabel.Text = "-"
@@ -1364,7 +1466,7 @@ for i = 1, 7 do
     nameLabel.Parent = rowFrame
 
     local priceLabel = Instance.new("TextLabel")
-    priceLabel.Size = UDim2.new(0, 120, 0, 27)
+    priceLabel.Size = UDim2.new(0, 120, 0, 24)
     priceLabel.Position = UDim2.new(0, 258, 0, 0)
     priceLabel.BackgroundTransparency = 1
     priceLabel.Text = "-"
@@ -1375,7 +1477,7 @@ for i = 1, 7 do
     priceLabel.Parent = rowFrame
 
     local sisaLabel = Instance.new("TextLabel")
-    sisaLabel.Size = UDim2.new(0, 70, 0, 27)
+    sisaLabel.Size = UDim2.new(0, 70, 0, 24)
     sisaLabel.Position = UDim2.new(0, 386, 0, 0)
     sisaLabel.BackgroundTransparency = 1
     sisaLabel.Text = "-"
@@ -1386,7 +1488,7 @@ for i = 1, 7 do
     sisaLabel.Parent = rowFrame
 
     local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(0, 140, 0, 23)
+    btn.Size = UDim2.new(0, 140, 0, 21)
     btn.Position = UDim2.new(0, 464, 0, 2)
     btn.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
     btn.Text = "AUTO BID"
@@ -1411,13 +1513,13 @@ for i = 1, 7 do
         local on = BidTargets[row.itemId] == true
         row.btn.Text = on and "AUTO: ON" or "AUTO BID"
         row.btn.BackgroundColor3 = on and Color3.fromRGB(22, 163, 74) or Color3.fromRGB(51, 65, 85)
-        print("[MyHub v0.33] Target auto bid:", row.itemId, on)
+        print("[MyHub v0.34] Target auto bid:", row.itemId, on)
     end)
 end
 
 local bidTableStatus = Instance.new("TextLabel")
 bidTableStatus.Size = UDim2.new(0, 612, 0, 16)
-bidTableStatus.Position = UDim2.new(0, 12, 0, 268)
+bidTableStatus.Position = UDim2.new(0, 12, 0, 246)
 bidTableStatus.BackgroundTransparency = 1
 bidTableStatus.Text = "Memuat lelang page 1..."
 bidTableStatus.TextColor3 = Color3.fromRGB(148, 163, 184)
@@ -1428,8 +1530,8 @@ bidTableStatus.Parent = bidTablePanel
 
 -- Panel SEDANG DI-BID: item yang lagi kita bid (tertinggi / ke-outbid)
 local bidMinePanel = Instance.new("Frame")
-bidMinePanel.Size = UDim2.new(0, 636, 0, 122)
-bidMinePanel.Position = UDim2.new(0, 12, 0, 396)
+bidMinePanel.Size = UDim2.new(0, 636, 0, 110)
+bidMinePanel.Position = UDim2.new(0, 12, 0, 372)
 bidMinePanel.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
 bidMinePanel.BorderSizePixel = 0
 bidMinePanel.Parent = lelangPage
@@ -1449,8 +1551,8 @@ bidMineTitle.Parent = bidMinePanel
 local bidMineRows = {}
 for i = 1, 4 do
     local rowFrame = Instance.new("Frame")
-    rowFrame.Size = UDim2.new(0, 612, 0, 21)
-    rowFrame.Position = UDim2.new(0, 12, 0, 28 + (i - 1) * 23)
+    rowFrame.Size = UDim2.new(0, 612, 0, 19)
+    rowFrame.Position = UDim2.new(0, 12, 0, 26 + (i - 1) * 21)
     rowFrame.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
     rowFrame.BorderSizePixel = 0
     rowFrame.Visible = false
@@ -1458,7 +1560,7 @@ for i = 1, 4 do
     Instance.new("UICorner", rowFrame).CornerRadius = UDim.new(0, 6)
 
     local nameLabel = Instance.new("TextLabel")
-    nameLabel.Size = UDim2.new(0, 280, 0, 21)
+    nameLabel.Size = UDim2.new(0, 280, 0, 19)
     nameLabel.Position = UDim2.new(0, 8, 0, 0)
     nameLabel.BackgroundTransparency = 1
     nameLabel.Text = "-"
@@ -1469,7 +1571,7 @@ for i = 1, 4 do
     nameLabel.Parent = rowFrame
 
     local priceLabel = Instance.new("TextLabel")
-    priceLabel.Size = UDim2.new(0, 110, 0, 21)
+    priceLabel.Size = UDim2.new(0, 110, 0, 19)
     priceLabel.Position = UDim2.new(0, 296, 0, 0)
     priceLabel.BackgroundTransparency = 1
     priceLabel.Text = "-"
@@ -1480,7 +1582,7 @@ for i = 1, 4 do
     priceLabel.Parent = rowFrame
 
     local stateLabel = Instance.new("TextLabel")
-    stateLabel.Size = UDim2.new(0, 120, 0, 21)
+    stateLabel.Size = UDim2.new(0, 120, 0, 19)
     stateLabel.Position = UDim2.new(0, 414, 0, 0)
     stateLabel.BackgroundTransparency = 1
     stateLabel.Text = "-"
@@ -1491,7 +1593,7 @@ for i = 1, 4 do
     stateLabel.Parent = rowFrame
 
     local sisaLabel = Instance.new("TextLabel")
-    sisaLabel.Size = UDim2.new(0, 68, 0, 21)
+    sisaLabel.Size = UDim2.new(0, 68, 0, 19)
     sisaLabel.Position = UDim2.new(0, 536, 0, 0)
     sisaLabel.BackgroundTransparency = 1
     sisaLabel.Text = "-"
@@ -1580,21 +1682,21 @@ local function bidScanLoop(myToken)
         if not BidRemote then break end
         local ok, res = browseOnce()
         if not ok then
-            print("[MyHub v0.33] Browse lelang gagal:", tostring(res))
+            print("[MyHub v0.34] Browse lelang gagal:", tostring(res))
             bidStatusLabel.Text = "Browse gagal: " .. string.sub(tostring(res), 1, 60)
             bidTableStatus.Text = "Browse ERROR: " .. tostring(res)
             task.wait(5)
         else
             local sOk, sMsg = respInfo(res)
             if not sOk then
-                print("[MyHub v0.33] Browse ditolak server:", sMsg)
+                print("[MyHub v0.34] Browse ditolak server:", sMsg)
                 bidStatusLabel.Text = "Browse ditolak: " .. sMsg
                 bidTableStatus.Text = "Browse DITOLAK server: " .. sMsg
                 task.wait(5)
             else
                 local list = parseAuctionList(res)
                 if list == nil then
-                    print("[MyHub v0.33] Format browse berubah:", fullRes(res))
+                    print("[MyHub v0.34] Format browse berubah:", fullRes(res))
                     bidStatusLabel.Text = "Format browse berubah - lihat status tabel."
                     bidTableStatus.Text = "Format belum dikenal: " .. string.sub(fullRes(res), 1, 300)
                     task.wait(5)
@@ -1613,42 +1715,37 @@ local function bidScanLoop(myToken)
                             end
                         end
                     end
-                    local bidCount = 0
-                    local lastBidText = ""
-                    local bidWaitStop = false
+                    local candidates = {}
                     for _, it in ipairs(list) do
                         local isTarget = BidTargets[it.id] == true
                         local globalOk = BidAuto and it.rarity >= BidMinRarity and it.topBid < BidMaxPrice
                         local timeOk = it.endsIn ~= nil and it.endsIn > 0 and it.endsIn <= 60
-                        if (isTarget or globalOk) and timeOk then
-                            if it.topBidder ~= LocalPlayer.Name then
-                                local amount = bidAmountFor(it)
-                                if amount > it.topBid and amount <= BidMaxPrice then
-                                    if BidLastById[it.id] ~= it.topBid then
-                                        local gap = 1.5 - (os.clock() - BidLastBidClock)
-                                        if gap > 0 then task.wait(gap) end
-                                        local okB, resB = pcall(function()
-                                            return BidRemote:InvokeServer("bid", it.id, amount)
-                                        end)
-                                        BidLastBidClock = os.clock()
-                                        print("[MyHub v0.33] Bid", amount, "ke", gearName(it), "->", fullRes(resB))
-                                        local bOk, bMsg = true, ""
-                                        if okB then bOk, bMsg = respInfo(resB) else bOk, bMsg = false, tostring(resB) end
-                                        if bOk then
-                                            BidLastById[it.id] = amount
-                                            BidMine[it.id] = {name = gearName(it), amount = amount, topBid = amount, endsIn = it.endsIn, state = "TERTINGGI", gone = 0}
-                                            bidCount = bidCount + 1
-                                            lastBidText = gearName(it) .. " " .. fmtNum(amount)
-                                        else
-                                            bidStatusLabel.Text = "Bid GAGAL (" .. gearName(it) .. "): " .. bMsg
-                                            if string.find(string.lower(bMsg), "wait", 1, true) then
-                                                bidWaitStop = true
-                                                break
-                                            end
-                                        end
-                                    end
-                                end
+                        if (isTarget or globalOk) and timeOk and it.topBidder ~= LocalPlayer.Name then
+                            if BidLastById[it.id] ~= it.topBid then
+                                table.insert(candidates, it)
                             end
+                        end
+                    end
+                    table.sort(candidates, function(a, b)
+                        local aSoon = (a.endsIn or 99) < 2
+                        local bSoon = (b.endsIn or 99) < 2
+                        if aSoon ~= bSoon then return bSoon end
+                        return (a.endsIn or 99) < (b.endsIn or 99)
+                    end)
+                    local bidCount = 0
+                    local lastBidText = ""
+                    local bidWaitStop = false
+                    local attempts = 0
+                    for _, it in ipairs(candidates) do
+                        if attempts >= 4 then break end
+                        attempts = attempts + 1
+                        local result, amount = tryBid(it)
+                        if result == "ok" then
+                            bidCount = bidCount + 1
+                            lastBidText = gearName(it) .. " " .. fmtNum(amount)
+                        elseif result == "wait" then
+                            bidWaitStop = true
+                            break
                         end
                     end
                     for id, m in pairs(BidMine) do
@@ -1682,7 +1779,7 @@ local function bidScanLoop(myToken)
         end
     end
     BidScanRunning = false
-    print("[MyHub v0.33] Auto Bid scan berhenti.")
+    print("[MyHub v0.34] Auto Bid scan berhenti.")
 end
 
 ensureBidScan = function()
@@ -1690,7 +1787,7 @@ ensureBidScan = function()
     BidScanRunning = true
     BidToken = BidToken + 1
     local myToken = BidToken
-    print("[MyHub v0.33] Auto Bid scan mulai.")
+    print("[MyHub v0.34] Auto Bid scan mulai.")
     task.spawn(function() bidScanLoop(myToken) end)
 end
 
@@ -1729,13 +1826,13 @@ bidMaxBox.FocusLost:Connect(function()
     local n = tonumber(bidMaxBox.Text)
     if n and n > 0 then BidMaxPrice = math.floor(n) end
     bidMaxBox.Text = tostring(BidMaxPrice)
-    print("[MyHub v0.33] Batas Harga bid:", BidMaxPrice)
+    print("[MyHub v0.34] Batas Harga bid:", BidMaxPrice)
 end)
 
 bidToggle.Activated:Connect(function()
     if not BidRemote then
         bidStatusLabel.Text = "Remote Auction tidak ketemu."
-        print("[MyHub v0.33] Auto Bid belum bisa ON: remote Auction tidak ketemu.")
+        print("[MyHub v0.34] Auto Bid belum bisa ON: remote Auction tidak ketemu.")
         return
     end
     BidAuto = not BidAuto
@@ -1745,7 +1842,7 @@ bidToggle.Activated:Connect(function()
     else
         bidStatusLabel.Text = "Auto Bid OFF."
     end
-    print("[MyHub v0.33] Auto Bid:", BidAuto)
+    print("[MyHub v0.34] Auto Bid:", BidAuto)
 end)
 
 -- Navbar AUTO FARM di ATAS (dulu panel bawah): pill toggle horizontal.
@@ -1819,7 +1916,7 @@ local FarmNames = { story = "Story", raid = "Raid", boss = "Boss Rush", dungeon 
 -- benar-benar jalan di belakang Story atau ditolak server.
 local FarmStatus = { story = "belum jalan", raid = "belum jalan", boss = "belum jalan", dungeon = "belum jalan" }
 local FarmTestResult = ""
-print("[MyHub v0.33] Farm remote ketemu - Story:", FarmRemotes.story ~= nil, "Raid:", FarmRemotes.raid ~= nil, "Boss Rush:", FarmRemotes.boss ~= nil, "Speed:", speedRemote ~= nil)
+print("[MyHub v0.34] Farm remote ketemu - Story:", FarmRemotes.story ~= nil, "Raid:", FarmRemotes.raid ~= nil, "Boss Rush:", FarmRemotes.boss ~= nil, "Speed:", speedRemote ~= nil)
 
 local farmPills = {}
 for i, mode in ipairs({"story", "raid", "boss", "dungeon"}) do
@@ -1887,13 +1984,13 @@ local function runFarmMode(mode)
         local r = FarmRemotes.story
         if r then
             local ok1, res1 = pcall(function() return r:InvokeServer("start", 1, 1) end)
-            print("[MyHub v0.33] Story start ->", fullRes(res1))
+            print("[MyHub v0.34] Story start ->", fullRes(res1))
             local sOk, sMsg = true, ""
             if ok1 then sOk, sMsg = respInfo(res1) else sOk, sMsg = false, tostring(res1) end
             FarmStatus.story = sOk and "OK" or ("GAGAL: " .. sMsg)
             if speedRemote then pcall(function() speedRemote:InvokeServer("wr", "ch1_1") end) end
         end
-        print("[MyHub v0.33] Auto Story:", FarmStatus.story)
+        print("[MyHub v0.34] Auto Story:", FarmStatus.story)
     elseif mode == "raid" then
         local r = FarmRemotes.raid
         if r then
@@ -1902,19 +1999,19 @@ local function runFarmMode(mode)
                 -- Raid masih jalan: jangan diapa-apain (back di sini bisa
                 -- memotong raid yang belum selesai).
                 FarmStatus.raid = "jalan " .. math.floor(now - RaidStartedAt) .. " dtk"
-                print("[MyHub v0.33] Raid masih jalan (" .. math.floor(now - RaidStartedAt) .. " dtk), tunggu.")
+                print("[MyHub v0.34] Raid masih jalan (" .. math.floor(now - RaidStartedAt) .. " dtk), tunggu.")
             else
                 if RaidState == "running" then
                     -- Raid diduga selesai (layar hasil): kembali dulu.
                     pcall(function() r:InvokeServer("back") end)
-                    print("[MyHub v0.33] Raid selesai, back dulu.")
+                    print("[MyHub v0.34] Raid selesai, back dulu.")
                     task.wait(1)
                 end
                 local ok1, res1 = pcall(function() return r:InvokeServer("create", 1, "raid_gun") end)
-                print("[MyHub v0.33] Raid create ->", fullRes(res1))
+                print("[MyHub v0.34] Raid create ->", fullRes(res1))
                 task.wait(1)
                 local ok2, res2 = pcall(function() return r:InvokeServer("start") end)
-                print("[MyHub v0.33] Raid start ->", fullRes(res2))
+                print("[MyHub v0.34] Raid start ->", fullRes(res2))
                 local cOk, cMsg = true, ""
                 if ok1 then cOk, cMsg = respInfo(res1) else cOk, cMsg = false, tostring(res1) end
                 local sOk, sMsg = true, ""
@@ -1932,7 +2029,7 @@ local function runFarmMode(mode)
                 end
             end
         end
-        print("[MyHub v0.33] Auto Raid:", FarmStatus.raid)
+        print("[MyHub v0.34] Auto Raid:", FarmStatus.raid)
     elseif mode == "boss" then
         local r = FarmRemotes.boss
         if r then
@@ -1941,16 +2038,16 @@ local function runFarmMode(mode)
                 -- Bos masih dilawan: jangan diapa-apain (continue di sini
                 -- bisa melewatkan bos yang belum mati).
                 FarmStatus.boss = "lawan bijuu " .. math.floor(now - BossStartedAt) .. " dtk"
-                print("[MyHub v0.33] Boss Rush masih jalan (" .. math.floor(now - BossStartedAt) .. " dtk), tunggu.")
+                print("[MyHub v0.34] Boss Rush masih jalan (" .. math.floor(now - BossStartedAt) .. " dtk), tunggu.")
             else
                 if BossState == "fighting" then
                     -- Bos diduga mati (layar menang): lanjut ke bos berikut.
                     local okC, resC = pcall(function() return r:InvokeServer("continue") end)
-                    print("[MyHub v0.33] Boss Rush continue ->", fullRes(resC))
+                    print("[MyHub v0.34] Boss Rush continue ->", fullRes(resC))
                     task.wait(1)
                 end
                 local ok1, res1 = pcall(function() return r:InvokeServer("start", "bijuu") end)
-                print("[MyHub v0.33] Boss Rush start (bijuu) ->", fullRes(res1))
+                print("[MyHub v0.34] Boss Rush start (bijuu) ->", fullRes(res1))
                 local sOk, sMsg = true, ""
                 if ok1 then sOk, sMsg = respInfo(res1) else sOk, sMsg = false, tostring(res1) end
                 if sOk then
@@ -1963,7 +2060,7 @@ local function runFarmMode(mode)
                 end
             end
         end
-        print("[MyHub v0.33] Auto Boss Rush:", FarmStatus.boss)
+        print("[MyHub v0.34] Auto Boss Rush:", FarmStatus.boss)
     end
     refreshFarmUI()
 end
@@ -1972,27 +2069,27 @@ end
 local function stopFarmMode(mode)
     if mode == "story" and FarmRemotes.story then
         pcall(function() FarmRemotes.story:InvokeServer("leave") end)
-        print("[MyHub v0.33] Auto Story: leave.")
+        print("[MyHub v0.34] Auto Story: leave.")
     elseif mode == "raid" and FarmRemotes.raid then
         pcall(function() FarmRemotes.raid:InvokeServer("leave") end)
         pcall(function() FarmRemotes.raid:InvokeServer("back") end)
         RaidState = "idle"
-        print("[MyHub v0.33] Auto Raid: leave + back.")
+        print("[MyHub v0.34] Auto Raid: leave + back.")
     elseif mode == "boss" then
         BossState = "idle"
-        print("[MyHub v0.33] Auto Boss Rush: dimatikan (tidak ada aksi keluar Rush yang di-spy).")
+        print("[MyHub v0.34] Auto Boss Rush: dimatikan (tidak ada aksi keluar Rush yang di-spy).")
     end
 end
 
 local function setFarm(mode, v)
     if v and not FarmRemotes[mode] then
-        print("[MyHub v0.33] Auto " .. FarmNames[mode] .. ": remote belum di-spy. Kirim log SimpleSpy dulu, nanti aku aktifin.")
+        print("[MyHub v0.34] Auto " .. FarmNames[mode] .. ": remote belum di-spy. Kirim log SimpleSpy dulu, nanti aku aktifin.")
         refreshFarmUI()
         return
     end
     local wasOn = FarmOn[mode]
     FarmOn[mode] = v
-    print("[MyHub v0.33] Auto " .. FarmNames[mode] .. ":", v)
+    print("[MyHub v0.34] Auto " .. FarmNames[mode] .. ":", v)
     if mode == "raid" then RaidState = "idle" end
     if mode == "boss" then BossState = "idle" end
     if v then
@@ -2025,21 +2122,21 @@ testBtn.Activated:Connect(function()
         local raidTxt, storyTxt = "?", "?"
         if FarmRemotes.raid then
             local ok1, res1 = pcall(function() return FarmRemotes.raid:InvokeServer("create", 1, "raid_gun") end)
-            print("[MyHub v0.33] TES Raid buat ->", fullRes(res1))
+            print("[MyHub v0.34] TES Raid buat ->", fullRes(res1))
             task.wait(1)
             local ok2, res2 = pcall(function() return FarmRemotes.raid:InvokeServer("start") end)
-            print("[MyHub v0.33] TES Raid mulai ->", fullRes(res2))
+            print("[MyHub v0.34] TES Raid mulai ->", fullRes(res2))
             local sOk, sMsg = true, ""
             if ok2 then sOk, sMsg = respInfo(res2) else sOk, sMsg = false, tostring(res2) end
             raidTxt = sOk and "OK" or ("GAGAL: " .. sMsg)
             task.wait(3)
             local ok3, res3 = pcall(function() return FarmRemotes.raid:InvokeServer("back") end)
-            print("[MyHub v0.33] TES Raid back ->", fullRes(res3))
+            print("[MyHub v0.34] TES Raid back ->", fullRes(res3))
             task.wait(1)
         end
         if FarmRemotes.story then
             local ok4, res4 = pcall(function() return FarmRemotes.story:InvokeServer("start", 1, 1) end)
-            print("[MyHub v0.33] TES Story mulai ->", fullRes(res4))
+            print("[MyHub v0.34] TES Story mulai ->", fullRes(res4))
             local sOk, sMsg = true, ""
             if ok4 then sOk, sMsg = respInfo(res4) else sOk, sMsg = false, tostring(res4) end
             storyTxt = sOk and "OK" or ("GAGAL: " .. sMsg)
@@ -2047,7 +2144,7 @@ testBtn.Activated:Connect(function()
         end
         FarmTestResult = "TES BARENG: Story " .. storyTxt .. " • Raid " .. raidTxt
         refreshFarmUI()
-        print("[MyHub v0.33] TES BARENG:", FarmTestResult)
+        print("[MyHub v0.34] TES BARENG:", FarmTestResult)
         testRunning = false
     end)
 end)
@@ -2061,7 +2158,7 @@ local BattleAuto = false
 local BattleSpeed = 1
 local BattleHold = false
 local BattleRaidAuto = false
-print("[MyHub v0.33] Setting remote ketemu:", settingRemote ~= nil)
+print("[MyHub v0.34] Setting remote ketemu:", settingRemote ~= nil)
 
 local battlePills = {}
 for i, id in ipairs({"auto", "s1", "s2", "s3", "hold", "raidauto"}) do
@@ -2101,25 +2198,25 @@ end
 local function setBattleAuto(v)
     BattleAuto = v
     if settingRemote then pcall(function() settingRemote:FireServer("auto", v) end) end
-    print("[MyHub v0.33] Auto Battle:", v)
+    print("[MyHub v0.34] Auto Battle:", v)
     refreshBattleUI()
 end
 local function setBattleSpeed(n)
     BattleSpeed = n
     if settingRemote then pcall(function() settingRemote:FireServer("speed", n) end) end
-    print("[MyHub v0.33] Speed:", n .. "x")
+    print("[MyHub v0.34] Speed:", n .. "x")
     refreshBattleUI()
 end
 local function setBattleHold(v)
     BattleHold = v
     if settingRemote then pcall(function() settingRemote:FireServer("hold", v) end) end
-    print("[MyHub v0.33] Hold:", v)
+    print("[MyHub v0.34] Hold:", v)
     refreshBattleUI()
 end
 local function setBattleRaidAuto(v)
     BattleRaidAuto = v
     if settingRemote then pcall(function() settingRemote:FireServer("raidAuto", v) end) end
-    print("[MyHub v0.33] Raid Auto (game):", v)
+    print("[MyHub v0.34] Raid Auto (game):", v)
     refreshBattleUI()
 end
 
@@ -2202,7 +2299,7 @@ local function setAuto(v)
     if toggleLock then return end
     toggleLock = true
     AutoRoll = v
-    print("[MyHub v0.33] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
+    print("[MyHub v0.34] Auto Roll:", AutoRoll, bannerName(), "x" .. tostring(RollAmount))
     refreshUI()
     task.delay(0.3, function() toggleLock = false end)
 end
@@ -2240,14 +2337,14 @@ updateBtn.Activated:Connect(function()
     FeaturedId = ""
     featBox.Text = "AUTO"
     scanFeatured()
-    print("[MyHub v0.33] Update Banner: STANDAR AUTO.")
+    print("[MyHub v0.34] Update Banner: STANDAR AUTO.")
     refreshUI()
 end)
 
 onceBtn.Activated:Connect(function()
     task.spawn(function()
         local ok = doRoll()
-        print("[MyHub v0.33] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
+        print("[MyHub v0.34] Roll sekali", bannerName(), "x" .. tostring(RollAmount), "ok:", ok)
         refreshUI()
     end)
 end)
@@ -2263,7 +2360,7 @@ clearBtn.Activated:Connect(function()
     _G.MyHubLegendCountV14 = 0
     _G.MyHubEpicCountV14 = 0
     _G.MyHubRareCountV14 = 0
-    print("[MyHub v0.33] Riwayat gacha dihapus.")
+    print("[MyHub v0.34] Riwayat gacha dihapus.")
     refreshUI()
 end)
 
@@ -2275,13 +2372,12 @@ local function setMinimized(v)
     sidebar.Visible = not v
     if v then
         for _, pg in pairs(pages) do pg.Visible = false end
-        savedFramePos = frame.Position
         frame.Size = UDim2.new(0, 820, 0, 46)
-        frame.Position = UDim2.new(0.5, -410, 0.5, -23)
+        frame.Position = UDim2.new(frame.Position.X.Scale, frame.Position.X.Offset, frame.Position.Y.Scale, frame.Position.Y.Offset - 263)
         minBtn.Text = "+"
     else
         frame.Size = UDim2.new(0, 820, 0, 572)
-        if savedFramePos then frame.Position = savedFramePos end
+        frame.Position = UDim2.new(frame.Position.X.Scale, frame.Position.X.Offset, frame.Position.Y.Scale, frame.Position.Y.Offset + 263)
         showPage(currentTab)
         minBtn.Text = "-"
     end
@@ -2311,10 +2407,22 @@ header.InputEnded:Connect(function(input)
         dragging = false
     end
 end)
+sidebar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+    end
+end)
+sidebar.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
 UserInputService.InputChanged:Connect(function(input)
     if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
         local delta = input.Position - dragStart
-        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X / HubScale, startPos.Y.Scale, startPos.Y.Offset + delta.Y / HubScale)
     end
     if floatDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
         local delta = input.Position - floatDragStart
@@ -2385,7 +2493,7 @@ task.spawn(function()
                 rotateUntil = now + RotateDur[rotateCurrent]
                 -- mulai giliran baru ~5 dtk lagi (kasih waktu leave/back sampai)
                 FarmLastRun[rotateCurrent] = now - FarmInterval[rotateCurrent] + 5
-                print("[MyHub v0.33] Gantian: sekarang " .. FarmNames[rotateCurrent] .. " selama " .. RotateDur[rotateCurrent] .. " dtk.")
+                print("[MyHub v0.34] Gantian: sekarang " .. FarmNames[rotateCurrent] .. " selama " .. RotateDur[rotateCurrent] .. " dtk.")
             end
             local m = rotateCurrent
             if FarmRemotes[m] and (now - (FarmLastRun[m] or 0) >= FarmInterval[m]) then
@@ -2405,7 +2513,7 @@ task.spawn(function()
     end
 end)
 
-print("[MyHub v0.33] UI muncul. Dashboard landscape, Mitos/Legendaris di-pin di atas.")
+print("[MyHub v0.34] UI muncul. Dashboard landscape, Mitos/Legendaris di-pin di atas.")
 refreshUI()
 refreshFarmUI()
 refreshBattleUI()
