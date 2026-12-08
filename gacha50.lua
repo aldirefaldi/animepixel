@@ -1,11 +1,11 @@
--- Anime Pixel Legends - Gacha 50x v1.2 NO KEY
+-- Anime Pixel Legends - Gacha 50x v1.3 NO KEY
 -- Kotak kecil: auto roll x50 (LIMITED / STANDAR / SEMUA), tanpa fitur lain.
 -- Loader: loadstring(game:HttpGet("https://raw.githubusercontent.com/aldirefaldi/animepixel/main/gacha50.lua"))()
--- 1x roll = 5.000 gems, jeda 2 detik. Kotak bisa digeser (drag header)
--- dan ditutup (tombol X = hilang, execute ulang buat buka lagi).
--- v1.2: label diagnostik merah muncul duluan (script jalan + parent GUI
--- yang dipakai), error bangun UI ditampilkan di label itu. Buat debug
--- "kotak tidak muncul" tanpa Console.
+-- 1x roll = 5.000 gems, jeda 2 detik. Kotak bisa digeser (drag header),
+-- minimize (-) jadi tombol bulat 50x yang bisa digeser (tap = buka lagi,
+-- auto tetap jalan), X = tutup total (execute ulang buat buka lagi).
+-- v1.3: minimize ala My Hub + kalau server bilang "too fast", tunggu
+-- 3 detik lalu coba lagi (tidak langsung berhenti).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,12 +20,12 @@ local mySession = _G.Gacha50Session
 -- Di Delta, GUI yang di-parent ke PlayerGui tidak muncul; gethui yang jalan.
 local function getGuiParent()
     local ok, hui = pcall(gethui)
-    if ok and hui then return hui, "gethui" end
+    if ok and hui then return hui end
     local ok2, core = pcall(function() return game:GetService("CoreGui") end)
-    if ok2 and core then return core, "CoreGui" end
-    return LocalPlayer:WaitForChild("PlayerGui"), "PlayerGui"
+    if ok2 and core then return core end
+    return LocalPlayer:WaitForChild("PlayerGui")
 end
-local guiParent, parentName = getGuiParent()
+local guiParent = getGuiParent()
 
 local oldGui = guiParent:FindFirstChild("Gacha50")
 if oldGui then oldGui:Destroy() end
@@ -40,20 +40,6 @@ gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.DisplayOrder = 999
 gui.Parent = guiParent
-
--- label diagnostik: muncul duluan, sebelum kotak dibangun
-local diagLabel = Instance.new("TextLabel")
-diagLabel.Size = UDim2.new(0, 420, 0, 44)
-diagLabel.Position = UDim2.new(0.5, -210, 0, 10)
-diagLabel.BackgroundColor3 = Color3.fromRGB(220, 38, 38)
-diagLabel.Text = "GACHA50 v1.2: script jalan, parent=" .. parentName .. ", bangun UI..."
-diagLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-diagLabel.TextSize = 14
-diagLabel.Font = Enum.Font.GothamBold
-diagLabel.TextWrapped = true
-diagLabel.Parent = gui
-Instance.new("UICorner", diagLabel).CornerRadius = UDim.new(0, 10)
-print("[Gacha50 v1.2] Script jalan, parent GUI:", parentName)
 
 local function buildUI()
     local frame = Instance.new("Frame")
@@ -73,15 +59,26 @@ local function buildUI()
     Instance.new("UICorner", header).CornerRadius = UDim.new(0, 12)
 
     local title = Instance.new("TextLabel")
-    title.Size = UDim2.new(0, 180, 0, 36)
+    title.Size = UDim2.new(0, 160, 0, 36)
     title.Position = UDim2.new(0, 12, 0, 0)
     title.BackgroundTransparency = 1
-    title.Text = "GACHA 50x • v1.2"
+    title.Text = "GACHA 50x • v1.3"
     title.TextColor3 = Color3.fromRGB(255, 255, 255)
     title.TextSize = 13
     title.Font = Enum.Font.GothamBold
     title.TextXAlignment = Enum.TextXAlignment.Left
     title.Parent = header
+
+    local minBtn = Instance.new("TextButton")
+    minBtn.Size = UDim2.new(0, 28, 0, 28)
+    minBtn.Position = UDim2.new(0, 188, 0, 4)
+    minBtn.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
+    minBtn.Text = "-"
+    minBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    minBtn.TextSize = 16
+    minBtn.Font = Enum.Font.GothamBold
+    minBtn.Parent = header
+    Instance.new("UICorner", minBtn).CornerRadius = UDim.new(0, 8)
 
     local closeBtn = Instance.new("TextButton")
     closeBtn.Size = UDim2.new(0, 28, 0, 28)
@@ -93,6 +90,19 @@ local function buildUI()
     closeBtn.Font = Enum.Font.GothamBold
     closeBtn.Parent = header
     Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 8)
+
+    -- tombol bulat hasil minimize (ala tombol HUB di My Hub)
+    local floatBtn = Instance.new("TextButton")
+    floatBtn.Size = UDim2.new(0, 56, 0, 56)
+    floatBtn.Position = UDim2.new(1, -70, 1, -90)
+    floatBtn.BackgroundColor3 = Color3.fromRGB(230, 57, 70)
+    floatBtn.Text = "50x"
+    floatBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    floatBtn.TextSize = 16
+    floatBtn.Font = Enum.Font.GothamBold
+    floatBtn.Visible = false
+    floatBtn.Parent = gui
+    Instance.new("UICorner", floatBtn).CornerRadius = UDim.new(0, 28)
 
     -- pilihan banner: LIMITED / STANDAR / SEMUA
     local Banner = "limited"
@@ -116,7 +126,7 @@ local function buildUI()
         b.Activated:Connect(function()
             Banner = name
             refreshBannerUI()
-            print("[Gacha50 v1.2] Banner:", name)
+            print("[Gacha50 v1.3] Banner:", name)
         end)
         bannerBtns[name] = b
         return b
@@ -172,6 +182,7 @@ local function buildUI()
         toggleBtn.Text = v and "AUTO 50x: ON" or "AUTO 50x: OFF"
         toggleBtn.BackgroundColor3 = v and Color3.fromRGB(22, 163, 74) or Color3.fromRGB(51, 65, 85)
         toggleBtn.TextColor3 = v and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(251, 191, 36)
+        floatBtn.BackgroundColor3 = v and Color3.fromRGB(22, 163, 74) or Color3.fromRGB(230, 57, 70)
     end
 
     local function doRoll()
@@ -204,6 +215,7 @@ local function buildUI()
 
     local function startLoop()
         task.spawn(function()
+            local fastFails = 0
             while AutoOn and mySession == _G.Gacha50Session do
                 if not RollRemote then
                     statusLabel.Text = "Remote Roll tidak ketemu."
@@ -217,27 +229,77 @@ local function buildUI()
                     break
                 end
                 if type(res) == "table" and res.ok == false then
-                    statusLabel.Text = "Ditolak server: " .. (type(res.msg) == "string" and res.msg or "")
-                    setAuto(false)
-                    break
+                    local msg = type(res.msg) == "string" and res.msg or ""
+                    if string.find(string.lower(msg), "too fast", 1, true) then
+                        fastFails = fastFails + 1
+                        if fastFails >= 5 then
+                            statusLabel.Text = "Ditolak server terus: " .. msg
+                            setAuto(false)
+                            break
+                        end
+                        statusLabel.Text = "Terlalu cepat, tunggu 3 dtk... (" .. fastFails .. ")"
+                        task.wait(3)
+                    else
+                        statusLabel.Text = "Ditolak server: " .. msg
+                        setAuto(false)
+                        break
+                    end
+                else
+                    fastFails = 0
+                    RollCount = RollCount + 1
+                    GemsSpent = GemsSpent + 5000
+                    local mitos, leg = bestRarity(res)
+                    statusLabel.Text = "Roll " .. RollCount .. "x (habis " .. GemsSpent .. " gems)\nTerakhir: Mitos " .. mitos .. ", Legendaris " .. leg
+                    print("[Gacha50 v1.3] Roll", RollCount, "banner", Banner, "mitos", mitos, "leg", leg)
+                    task.wait(2)
                 end
-                RollCount = RollCount + 1
-                GemsSpent = GemsSpent + 5000
-                local mitos, leg = bestRarity(res)
-                statusLabel.Text = "Roll " .. RollCount .. "x (habis " .. GemsSpent .. " gems)\nTerakhir: Mitos " .. mitos .. ", Legendaris " .. leg
-                print("[Gacha50 v1.2] Roll", RollCount, "banner", Banner, "mitos", mitos, "leg", leg)
-                task.wait(2)
             end
         end)
     end
 
     toggleBtn.Activated:Connect(function()
         setAuto(not AutoOn)
-        print("[Gacha50 v1.2] Auto 50x:", AutoOn and "ON" or "OFF", "banner", Banner)
+        print("[Gacha50 v1.3] Auto 50x:", AutoOn and "ON" or "OFF", "banner", Banner)
         if AutoOn then startLoop() end
     end)
 
-    -- drag dari header
+    -- minimize jadi tombol bulat; auto tetap jalan
+    minBtn.Activated:Connect(function()
+        frame.Visible = false
+        floatBtn.Visible = true
+    end)
+
+    -- tombol bulat: tap = buka kotak, geser = pindah posisi
+    local floatDragging = false
+    local floatMoved = false
+    local floatStart = nil
+    local floatBtnStart = nil
+    floatBtn.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            floatDragging = true
+            floatMoved = false
+            floatStart = input.Position
+            floatBtnStart = floatBtn.Position
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if floatDragging and floatBtn.Parent and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - floatStart
+            if math.abs(delta.X) > 8 or math.abs(delta.Y) > 8 then floatMoved = true end
+            floatBtn.Position = UDim2.new(floatBtnStart.X.Scale, floatBtnStart.X.Offset + delta.X, floatBtnStart.Y.Scale, floatBtnStart.Y.Offset + delta.Y)
+        end
+    end)
+    UserInputService.InputEnded:Connect(function(input)
+        if floatDragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+            floatDragging = false
+            if not floatMoved then
+                frame.Visible = true
+                floatBtn.Visible = false
+            end
+        end
+    end)
+
+    -- drag kotak dari header
     local dragging = false
     local dragStart = nil
     local frameStart = nil
@@ -263,21 +325,27 @@ local function buildUI()
     closeBtn.Activated:Connect(function()
         AutoOn = false
         dragging = false
+        floatDragging = false
         _G.Gacha50Session = _G.Gacha50Session + 1
-        print("[Gacha50 v1.2] Ditutup. Total roll:", RollCount, "habis:", GemsSpent, "gems")
+        print("[Gacha50 v1.3] Ditutup. Total roll:", RollCount, "habis:", GemsSpent, "gems")
         gui:Destroy()
     end)
 end
 
 local okBuild, errBuild = pcall(buildUI)
 if okBuild then
-    diagLabel.BackgroundColor3 = Color3.fromRGB(22, 163, 74)
-    diagLabel.Text = "GACHA50 v1.2 OK (parent=" .. parentName .. ")"
-    print("[Gacha50 v1.2] UI muncul. Roll remote:", RollRemote and "ketemu" or "TIDAK ketemu")
-    task.delay(3, function()
-        if diagLabel.Parent then diagLabel:Destroy() end
-    end)
+    print("[Gacha50 v1.3] UI muncul. Roll remote:", RollRemote and "ketemu" or "TIDAK ketemu")
 else
-    diagLabel.Text = "GACHA50 ERROR: " .. tostring(errBuild)
-    print("[Gacha50 v1.2] ERROR bangun UI:", tostring(errBuild))
+    local errLabel = Instance.new("TextLabel")
+    errLabel.Size = UDim2.new(0, 420, 0, 44)
+    errLabel.Position = UDim2.new(0.5, -210, 0, 10)
+    errLabel.BackgroundColor3 = Color3.fromRGB(220, 38, 38)
+    errLabel.Text = "GACHA50 ERROR: " .. tostring(errBuild)
+    errLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    errLabel.TextSize = 14
+    errLabel.Font = Enum.Font.GothamBold
+    errLabel.TextWrapped = true
+    errLabel.Parent = gui
+    Instance.new("UICorner", errLabel).CornerRadius = UDim.new(0, 10)
+    print("[Gacha50 v1.3] ERROR bangun UI:", tostring(errBuild))
 end
