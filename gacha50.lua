@@ -1,4 +1,7 @@
--- Anime Pixel Legends - Gacha 50x v1.0 NO KEY
+-- Anime Pixel Legends - Gacha 50x v1.1 NO KEY
+-- v1.1: perbaiki GUI tidak muncul di Delta - parent sekarang sama
+-- seperti My Hub (gethui -> CoreGui -> PlayerGui, DisplayOrder 999).
+-- Versi sebelumnya parent ke PlayerGui, di Delta tidak tampil.
 -- Kotak kecil: auto roll x50 (LIMITED / STANDAR / SEMUA), tanpa fitur lain.
 -- Loader: loadstring(game:HttpGet("https://raw.githubusercontent.com/aldirefaldi/animepixel/main/gacha50.lua"))()
 -- 1x roll = 5.000 gems, jeda 2 detik. Kotak bisa digeser (drag header)
@@ -8,13 +11,23 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local LocalPlayer = Players.LocalPlayer
-local playerGui = LocalPlayer:WaitForChild("PlayerGui")
 
 -- matikan loop versi sebelumnya kalau re-execute
 _G.Gacha50Session = (_G.Gacha50Session or 0) + 1
 local mySession = _G.Gacha50Session
 
-local oldGui = playerGui:FindFirstChild("Gacha50")
+-- parent GUI sama seperti My Hub: gethui -> CoreGui -> PlayerGui.
+-- Di Delta, GUI yang di-parent ke PlayerGui tidak muncul; gethui yang jalan.
+local function getGuiParent()
+    local ok, hui = pcall(gethui)
+    if ok and hui then return hui end
+    local ok2, core = pcall(function() return game:GetService("CoreGui") end)
+    if ok2 and core then return core end
+    return LocalPlayer:WaitForChild("PlayerGui")
+end
+local guiParent = getGuiParent()
+
+local oldGui = guiParent:FindFirstChild("Gacha50")
 if oldGui then oldGui:Destroy() end
 
 local remotesFolder = ReplicatedStorage:FindFirstChild("Remotes")
@@ -23,7 +36,10 @@ local RollRemote = remotesFolder and remotesFolder:FindFirstChild("Roll") or nil
 local gui = Instance.new("ScreenGui")
 gui.Name = "Gacha50"
 gui.ResetOnSpawn = false
-gui.Parent = playerGui
+gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.DisplayOrder = 999
+gui.Parent = guiParent
 
 local frame = Instance.new("Frame")
 frame.Size = UDim2.new(0, 260, 0, 208)
@@ -45,7 +61,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.new(0, 180, 0, 36)
 title.Position = UDim2.new(0, 12, 0, 0)
 title.BackgroundTransparency = 1
-title.Text = "GACHA 50x • v1.0"
+title.Text = "GACHA 50x • v1.1"
 title.TextColor3 = Color3.fromRGB(255, 255, 255)
 title.TextSize = 13
 title.Font = Enum.Font.GothamBold
@@ -85,7 +101,7 @@ local function makeBannerBtn(text, name, x)
     b.Activated:Connect(function()
         Banner = name
         refreshBannerUI()
-        print("[Gacha50 v1.0] Banner:", name)
+        print("[Gacha50 v1.1] Banner:", name)
     end)
     bannerBtns[name] = b
     return b
@@ -194,7 +210,7 @@ local function startLoop()
             GemsSpent = GemsSpent + 5000
             local mitos, leg = bestRarity(res)
             statusLabel.Text = "Roll " .. RollCount .. "x (habis " .. GemsSpent .. " gems)\nTerakhir: Mitos " .. mitos .. ", Legendaris " .. leg
-            print("[Gacha50 v1.0] Roll", RollCount, "banner", Banner, "mitos", mitos, "leg", leg)
+            print("[Gacha50 v1.1] Roll", RollCount, "banner", Banner, "mitos", mitos, "leg", leg)
             task.wait(2)
         end
     end)
@@ -202,7 +218,7 @@ end
 
 toggleBtn.Activated:Connect(function()
     setAuto(not AutoOn)
-    print("[Gacha50 v1.0] Auto 50x:", AutoOn and "ON" or "OFF", "banner", Banner)
+    print("[Gacha50 v1.1] Auto 50x:", AutoOn and "ON" or "OFF", "banner", Banner)
     if AutoOn then startLoop() end
 end)
 
@@ -233,8 +249,8 @@ closeBtn.Activated:Connect(function()
     AutoOn = false
     dragging = false
     _G.Gacha50Session = _G.Gacha50Session + 1
-    print("[Gacha50 v1.0] Ditutup. Total roll:", RollCount, "habis:", GemsSpent, "gems")
+    print("[Gacha50 v1.1] Ditutup. Total roll:", RollCount, "habis:", GemsSpent, "gems")
     gui:Destroy()
 end)
 
-print("[Gacha50 v1.0] UI muncul. Roll remote:", RollRemote and "ketemu" or "TIDAK ketemu")
+print("[Gacha50 v1.1] UI muncul. Roll remote:", RollRemote and "ketemu" or "TIDAK ketemu")
